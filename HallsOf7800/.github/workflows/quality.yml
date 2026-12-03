@@ -1,25 +1,54 @@
-name: Quality
+name: Quality Checks
 
 on:
   push:
   pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  security-events: write
 
 jobs:
-  build:
+  halls7800:
     runs-on: ubuntu-latest
-
+    defaults:
+      run:
+        working-directory: HallsOf7800
     steps:
-      - name: Check out the repository
+      - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
 
-      - name: Build and run the tests
-        run: ./mvnw -B clean test
+      - name: Make Maven wrapper executable
+        run: chmod +x mvnw
 
-      # Additional steps can be added here.
+      - name: Run JUnit regression tests
+        run: ./mvnw -B test
+
+      - name: Run PIT mutation testing
+        run: ./mvnw -B org.pitest:pitest-maven:mutationCoverage
+
+      - name: Upload PIT report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: halls7800-pit-report
+          path: HallsOf7800/target/pit-reports
+
+      - name: Run SpotBugs analysis
+        run: ./mvnw -B compile spotbugs:spotbugs
+
+      - name: Upload SpotBugs SARIF results
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: HallsOf7800/target/spotbugsSarif.json
+          category: halls7800-spotbugs
