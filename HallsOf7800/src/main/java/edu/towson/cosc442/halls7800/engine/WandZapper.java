@@ -32,13 +32,15 @@ public final class WandZapper {
      * @param wand the wand
      * @return the command result
      */
-    public static CommandResult zap(GameSession session, Wand wand) {
+    public static CommandResult zap(GameSession session, Wand wand, int slot) {
         Player player = session.player();
         Monster aim = nearestTarget(session);
         if (aim == null) {
             return CommandResult.rejected("There is nothing in view to zap.");
         }
-        if (!wand.useCharge()) {
+        //Lauren
+        //Consumes a charge through Player so the wand snapshot cannot mutate owned inventory.
+        if (!player.useWandChargeAt(slot)) {
             return CommandResult.acted(player.actionCost(), "The wand sputters. It has no charges left.");
         }
         session.signal(GameEvent.Type.WAND_ZAPPED, aim.position());

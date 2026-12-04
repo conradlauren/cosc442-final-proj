@@ -48,7 +48,7 @@ public final class ScoreCalculator {
         }
         RunStats stats = session.stats();
         int base = DEPTH_POINTS * session.deepestReached()
-                + XP_POINTS * session.player().experience()
+                + XP_POINTS * session.playerView().experience()
                 + stats.goldCollected()
                 + BOSS_POINTS * stats.bossesDefeated()
                 + QUEST_POINTS * completedSideQuests(session);

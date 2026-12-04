@@ -244,6 +244,18 @@ public class Room {
         return Collections.unmodifiableSet(connections);
     }
 
+    //Lauren
+    //Creates a detached room copy so floor snapshots cannot expose mutable room state.
+    public Room copy() {
+        Room copy = new Room(id, x, y, width, height);
+        copy.role = role;
+        copy.type = type;
+        copy.doorways.addAll(doorways);
+        copy.connections.addAll(connections);
+        copy.openings = openings;
+        return copy;
+    }
+
     /**
      * Records a corridor connection to another room.
      *

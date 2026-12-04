@@ -85,4 +85,12 @@ public class MessageLog {
     public int size() {
         return entries.size();
     }
+
+    //Lauren
+    //Copies the message history so external consumers cannot add to the live session log.
+    public MessageLog copy() {
+        MessageLog copy = new MessageLog(capacity);
+        copy.entries.addAll(entries);
+        return copy;
+    }
 }

@@ -52,7 +52,9 @@ public class TutorialFloorSource implements FloorSource {
         if (depth != 0) {
             throw new IllegalArgumentException("Orientation has only one floor");
         }
-        return FloorParser.parse("Orientation Hall", 0, FixedLayouts.ORIENTATION);
+        //Lauren
+        //Parses an isolated copy so changes to the tutorial floor do not affect its template.
+        return FloorParser.parse("Orientation Hall", 0, FixedLayouts.orientation());
     }
 
     @Override

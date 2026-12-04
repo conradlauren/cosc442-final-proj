@@ -134,7 +134,7 @@ public class HallsApp extends Application implements TitleScreen.Actions, GameVi
             store.saveLastRun(RunRecord.of(session));
             store.deleteRun();
             HighScoreTable table = store.loadScores();
-            rank = table.add(new HighScoreTable.Entry(ScoreCalculator.score(session), session.player().name(),
+            rank = table.add(new HighScoreTable.Entry(ScoreCalculator.score(session), session.playerView().name(),
                     session.deepestReached(), session.phase(), session.difficulty(), session.turn(), session.seed(),
                     LocalDate.now().toString()));
             store.saveScores(table);

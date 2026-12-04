@@ -5,7 +5,7 @@ import edu.towson.cosc442.halls7800.entity.Companion;
 import edu.towson.cosc442.halls7800.entity.Monster;
 import edu.towson.cosc442.halls7800.entity.MonsterTrait;
 import edu.towson.cosc442.halls7800.entity.Npc;
-import edu.towson.cosc442.halls7800.entity.Player;
+import edu.towson.cosc442.halls7800.entity.PlayerView;
 import edu.towson.cosc442.halls7800.item.Item;
 import edu.towson.cosc442.halls7800.world.FloorView;
 import edu.towson.cosc442.halls7800.world.Position;
@@ -38,10 +38,12 @@ public final class Examiner {
             return "You remember " + withArticle(floor.terrainAt(p).appearance().description()) + " there.";
         }
         List<String> parts = new ArrayList<>();
-        Player player = session.player();
+        //Lauren
+        //Examines a player snapshot because this read-only operation must not mutate session state.
+        PlayerView player = session.playerView();
         if (player.position().equals(p)) {
             parts.add("That's you, " + player.name() + ": level " + player.level() + ", " + player.hp() + " of "
-                    + player.maxHp() + " HP" + effectsOf(player.effects().active()) + ".");
+                    + player.maxHp() + " HP" + effectsOf(player.activeEffects()) + ".");
         }
         Companion doc = session.companion();
         if (doc != null && doc.position().equals(p)) {

@@ -49,7 +49,7 @@ public record RunRecord(long seed, Difficulty difficulty, String playerName, Lis
      * @return its record
      */
     public static RunRecord of(GameSession session) {
-        return new RunRecord(session.seed(), session.difficulty(), session.player().name(), session.recording());
+        return new RunRecord(session.seed(), session.difficulty(), session.playerView().name(), session.recording());
     }
 
     /** @return the record as text */

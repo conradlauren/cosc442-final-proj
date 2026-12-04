@@ -5,16 +5,16 @@ import edu.towson.cosc442.halls7800.engine.GameSession;
 import edu.towson.cosc442.halls7800.entity.Monster;
 import edu.towson.cosc442.halls7800.entity.MonsterType;
 import edu.towson.cosc442.halls7800.entity.Npc;
-import edu.towson.cosc442.halls7800.entity.Player;
+import edu.towson.cosc442.halls7800.entity.PlayerView;
 import edu.towson.cosc442.halls7800.item.Identification;
-import edu.towson.cosc442.halls7800.item.Inventory;
 import edu.towson.cosc442.halls7800.item.Item;
 import edu.towson.cosc442.halls7800.item.KeyItem;
 import edu.towson.cosc442.halls7800.item.Potion;
 import edu.towson.cosc442.halls7800.item.QuestItem;
 import edu.towson.cosc442.halls7800.item.Scroll;
+import edu.towson.cosc442.halls7800.item.Weapon;
 import edu.towson.cosc442.halls7800.util.RandomStream;
-import edu.towson.cosc442.halls7800.world.Floor;
+import edu.towson.cosc442.halls7800.world.FloorView;
 import edu.towson.cosc442.halls7800.world.Position;
 import java.util.ArrayList;
 import java.util.List;
@@ -76,7 +76,9 @@ public final class Conversations {
 
     private static String archivist(GameSession session) {
         QuestLog log = session.quests();
-        Player player = session.player();
+        //Lauren
+        //Reads player data from a snapshot and routes quest rewards through GameSession.
+        PlayerView player = session.playerView();
         if (log.state(Quest.Id.DIPLOMA) == Quest.State.READY) {
             return "Archivist Dehlinger: \"You found it! The Diploma of Ascendance. "
                     + "Take the stairs to the south and claim your commencement.\"";
@@ -96,9 +98,11 @@ public final class Conversations {
                         + " of 3 pages. Without them, nobody here agrees on what we're building.\"";
             }
             case READY -> {
-                removeQuestItems(player.inventory(), QuestItem.Kind.REQUIREMENTS_PAGE);
+                //Lauren
+                //Removes quest pages through Player without exposing its mutable Inventory.
+                session.removePlayerQuestItems(QuestItem.Kind.REQUIREMENTS_PAGE);
                 pages.complete();
-                player.addGold(REQUIREMENTS_GOLD);
+                session.addPlayerGold(REQUIREMENTS_GOLD);
                 Scroll reward = new Scroll(Scroll.Kind.REFACTORING, 1);
                 session.identification().learn(Scroll.Kind.REFACTORING);
                 String rewardText = giveOrDrop(session, reward);
@@ -136,7 +140,7 @@ public final class Conversations {
             }
             case READY -> {
                 survey.complete();
-                session.player().addGold(SURVEY_GOLD);
+                session.addPlayerGold(SURVEY_GOLD);
                 session.identification().learn(Potion.Kind.VITALITY);
                 String rewardText = giveOrDrop(session, new Potion(Potion.Kind.VITALITY, 1));
                 return "Loremaster Chakraborty: \"Wonderful notes! The pacing on those floors is better than I hoped. "
@@ -162,7 +166,7 @@ public final class Conversations {
             }
             case READY -> {
                 quest.complete();
-                session.player().addGold(TRANSLATION_GOLD);
+                session.addPlayerGold(TRANSLATION_GOLD);
                 session.identification().learn(Scroll.Kind.INTROSPECTION);
                 String rewardText = giveOrDrop(session, new Scroll(Scroll.Kind.INTROSPECTION, 2));
                 return "Scribe Irani: \"Five scripts! You read the Halls like a native now. Take these scrolls and "
@@ -175,12 +179,18 @@ public final class Conversations {
     }
 
     private static String decipher(GameSession session, int price, Quest quest) {
-        Player player = session.player();
+        //Lauren
+        //Reads inventory snapshots and routes spending and item identification through GameSession.
+        PlayerView player = session.playerView();
         Identification id = session.identification();
         Item unknown = null;
-        for (Item item : player.inventory().items()) {
+        int unknownSlot = -1;
+        List<Item> items = player.inventory().items();
+        for (int slot = 0; slot < items.size(); slot++) {
+            Item item = items.get(slot);
             if (!id.isIdentified(item)) {
                 unknown = item;
+                unknownSlot = slot;
                 break;
             }
         }
@@ -194,8 +204,9 @@ public final class Conversations {
                     + " gold. You have " + player.gold() + ".\"";
         }
         String before = unknown.name(id);
-        player.spendGold(price);
-        id.identify(unknown);
+        session.spendPlayerGold(price);
+        session.identifyPlayerItemAt(unknownSlot);
+        unknown = session.playerView().inventory().items().get(unknownSlot);
         return "Scribe Irani studies the " + before + ", tracing each symbol: \"Ah. This is "
                 + unknown.describe(id) + ".\"" + (price > 0 ? " (" + price + " gold)" : "");
     }
@@ -218,7 +229,7 @@ public final class Conversations {
             }
             case READY -> {
                 quest.complete();
-                session.player().addGold(VAULT_GOLD);
+                session.addPlayerGold(VAULT_GOLD);
                 String rewardText = giveOrDrop(session, new KeyItem(KeyItem.MASTER));
                 return "Locksmith Taylor: \"Three vaults, three lessons in secure design. Here: " + VAULT_GOLD
                         + " gold and a master key. It opens any vault, and it never wears out.\" " + rewardText;
@@ -248,14 +259,11 @@ public final class Conversations {
             }
             case READY -> {
                 trial.complete();
-                Player player = session.player();
                 String reward;
-                if (player.weapon() != null) {
-                    player.weapon().addUpgrade(1);
-                    player.weapon().removeCurse();
-                    player.weapon().reveal();
+                Weapon improvedWeapon = session.improvePlayerWeapon();
+                if (improvedWeapon != null) {
                     reward = "The Warden tunes your weapon: it is now "
-                            + player.weapon().describe(session.identification()) + ".";
+                            + improvedWeapon.describe(session.identification()) + ".";
                 } else {
                     reward = giveOrDrop(session, new Scroll(Scroll.Kind.REFACTORING, 1));
                 }
@@ -268,12 +276,15 @@ public final class Conversations {
     }
 
     private static int releaseMutants(GameSession session, Npc warden) {
-        Floor floor = session.floor();
+        //Lauren
+        //Uses read-only floor and player views while placing quest monsters through session APIs.
+        FloorView floor = session.currentFloor();
         List<Position> spots = new ArrayList<>();
         for (int dy = -4; dy <= 4; dy++) {
             for (int dx = -4; dx <= 4; dx++) {
                 Position p = warden.position().offset(dx, dy);
-                if (p.distanceTo(warden.position()) >= 2 && p.distanceTo(session.player().position()) >= 2
+                if (p.distanceTo(warden.position()) >= 2
+                        && p.distanceTo(session.playerView().position()) >= 2
                         && floor.isPassable(p) && !session.isOccupied(p)) {
                     spots.add(p);
                 }
@@ -285,7 +296,7 @@ public final class Conversations {
                     .nextInt(spots.size()));
             Monster mutant = new Monster(MonsterType.MUTANT, p, false);
             mutant.alert();
-            mutant.setLastKnownPlayerPosition(session.player().position());
+            mutant.setLastKnownPlayerPosition(session.playerView().position());
             session.addMonster(mutant);
             released++;
         }
@@ -301,9 +312,10 @@ public final class Conversations {
                     + "gleam encouragingly.";
         }
         log.markTigerBlessingUsed();
-        Player player = session.player();
-        player.heal(player.maxHp());
-        player.applyEffect(EffectType.SHIELDED, 30, 10);
+        //Lauren
+        //Applies the statue reward through controlled session mutations, not a mutable player reference.
+        session.healPlayer(session.playerView().maxHp());
+        session.applyPlayerEffect(EffectType.SHIELDED, 30, 10);
         String cub = session.recruitCompanion()
                 ? " A black-and-gold tiger cub tumbles out from behind the statue and falls in at your heels. "
                         + "Doc has joined you!"
@@ -314,17 +326,11 @@ public final class Conversations {
 
     // ----- helpers -----
 
-    private static void removeQuestItems(Inventory pack, QuestItem.Kind kind) {
-        for (Item item : new ArrayList<>(pack.items())) {
-            if (item instanceof QuestItem q && q.kind() == kind) {
-                pack.remove(q, q.quantity());
-            }
-        }
-    }
-
     private static String giveOrDrop(GameSession session, Item item) {
-        Player player = session.player();
-        if (player.inventory().add(item)) {
+        //Lauren
+        //Places rewards through controlled session APIs instead of mutating the player directly.
+        PlayerView player = session.playerView();
+        if (session.addPlayerItem(item)) {
             return "";
         }
         session.placeItem(player.position(), item);

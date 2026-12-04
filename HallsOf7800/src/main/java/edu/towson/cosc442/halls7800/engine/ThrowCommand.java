@@ -29,14 +29,18 @@ public record ThrowCommand(int slot) implements Command {
         if (item == null) {
             return CommandResult.rejected("You don't have that item.");
         }
-        if (!(item instanceof ThrownWeapon missiles)) {
+        //Lauren
+        //Checks the copied slot value without retaining an unused mutable weapon reference.
+        if (!(item instanceof ThrownWeapon)) {
             return CommandResult.rejected("That isn't made for throwing.");
         }
         Monster target = nearestTarget(session);
         if (target == null) {
             return CommandResult.rejected("There is nothing in range to throw at.");
         }
-        ThrownWeapon one = (ThrownWeapon) player.inventory().removeOne(missiles);
+        //Lauren
+        //Removes the thrown unit through Player while keeping the inventory itself private.
+        ThrownWeapon one = (ThrownWeapon) player.removeOneItemAt(slot);
         List<Position> flight = LineOfSight.trajectory(session.floor(), player.position(), target.position(),
                 ThrownWeapon.RANGE);
         Position landing = flight.isEmpty() ? player.position() : flight.get(flight.size() - 1);

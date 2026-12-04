@@ -108,15 +108,17 @@ public final class ReplayTool {
         out.println("Outcome: " + session.phase() + "   Score: " + ScoreCalculator.score(session));
         out.println("Floor: " + session.currentFloor().name() + " (depth " + session.depth() + ", deepest "
                 + session.deepestReached() + ")   Turn: " + session.turn());
-        out.println("Player: level " + session.player().level() + ", HP " + session.player().hp() + "/"
-                + session.player().maxHp() + ", gold " + session.player().gold() + ", at " + session.player().position());
+        //Lauren
+        //Renders the saved player's read-only snapshot instead of reading mutable session state.
+        out.println("Player: level " + session.playerView().level() + ", HP " + session.playerView().hp() + "/"
+                + session.playerView().maxHp() + ", gold " + session.playerView().gold() + ", at " + session.playerView().position());
         out.println("Kills: " + stats.totalKills() + "   Bosses: " + stats.bossesDefeated() + "   Damage dealt/taken: "
                 + stats.damageDealt() + "/" + stats.damageTaken() + "   Traps: " + stats.trapsTriggered());
         if (stats.causeOfDeath() != null) {
             out.println("Cause of death: " + stats.causeOfDeath());
         }
         StringBuilder pack = new StringBuilder("Pack:");
-        for (Item item : session.player().inventory().items()) {
+        for (Item item : session.playerView().inventory().items()) {
             pack.append(' ').append(session.describe(item)).append(';');
         }
         out.println(pack);
@@ -130,6 +132,6 @@ public final class ReplayTool {
         if (session.companion() != null) {
             overlay.put(session.companion().position(), 'd');
         }
-        return AsciiRenderer.render(session.currentFloor(), session.player().position(), false, overlay);
+        return AsciiRenderer.render(session.currentFloor(), session.playerView().position(), false, overlay);
     }
 }

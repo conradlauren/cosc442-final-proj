@@ -28,26 +28,58 @@ public final class CommandCodec {
      * @throws IllegalArgumentException if the token is malformed
      */
     public static Command decode(String token) {
+        //Lauren
+        //Rejects missing tokens explicitly instead of allowing an incidental null dereference.
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("Malformed token '" + token + "'");
+        }
         String[] parts = token.trim().split(":", 2);
         String code = parts[0];
         String arg = parts.length > 1 ? parts[1] : null;
         try {
             return switch (code) {
-                case "M" -> new MoveCommand(Direction.valueOf(arg));
+                case "M" -> new MoveCommand(Direction.valueOf(requiredArgument(code, arg)));
                 case "W" -> new WaitCommand();
                 case "F" -> new SearchCommand();
                 case "G" -> new PickUpCommand();
-                case "S" -> "D".equals(arg) ? StairsCommand.descend() : StairsCommand.ascend();
-                case "X" -> new CloseDoorCommand("*".equals(arg) ? null : Direction.valueOf(arg));
-                case "R" -> new DropCommand(Integer.parseInt(arg));
-                case "U" -> new UseItemCommand(Integer.parseInt(arg));
-                case "T" -> new ThrowCommand(Integer.parseInt(arg));
-                case "BUY", "SELL", "PERK", "SHOP" -> null;
+                case "S" -> switch (requiredArgument(code, arg)) {
+                    case "D" -> StairsCommand.descend();
+                    case "U" -> StairsCommand.ascend();
+                    default -> throw new IllegalArgumentException("Invalid staircase direction");
+                };
+                case "X" -> new CloseDoorCommand("*".equals(requiredArgument(code, arg))
+                        ? null : Direction.valueOf(arg));
+                case "R" -> new DropCommand(Integer.parseInt(requiredArgument(code, arg)));
+                case "U" -> new UseItemCommand(Integer.parseInt(requiredArgument(code, arg)));
+                case "T" -> new ThrowCommand(Integer.parseInt(requiredArgument(code, arg)));
+                case "BUY", "SELL" -> {
+                    Integer.parseInt(requiredArgument(code, arg));
+                    yield null;
+                }
+                case "PERK" -> {
+                    Perk.valueOf(requiredArgument(code, arg));
+                    yield null;
+                }
+                case "SHOP" -> {
+                    if (!"CLOSE".equals(requiredArgument(code, arg))) {
+                        throw new IllegalArgumentException("Invalid shop action");
+                    }
+                    yield null;
+                }
                 default -> throw new IllegalArgumentException("Unknown token '" + token + "'");
             };
-        } catch (NullPointerException | IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Malformed token '" + token + "'", e);
         }
+    }
+
+    //Lauren
+    //Checks for required token arguments before parsers or enum lookups process them.
+    private static String requiredArgument(String code, String arg) {
+        if (arg == null || arg.isBlank()) {
+            throw new IllegalArgumentException("Missing argument for token '" + code + "'");
+        }
+        return arg;
     }
 
     /**

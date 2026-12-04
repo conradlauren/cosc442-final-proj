@@ -7,6 +7,7 @@ import edu.towson.cosc442.halls7800.entity.Monster;
 import edu.towson.cosc442.halls7800.entity.MonsterAi;
 import edu.towson.cosc442.halls7800.entity.Npc;
 import edu.towson.cosc442.halls7800.entity.Player;
+import edu.towson.cosc442.halls7800.item.Item;
 import edu.towson.cosc442.halls7800.item.KeyItem;
 import edu.towson.cosc442.halls7800.quest.Conversations;
 import edu.towson.cosc442.halls7800.util.RandomStream;
@@ -105,9 +106,15 @@ public record MoveCommand(Direction direction) implements Command {
     }
 
     private static CommandResult unlock(GameSession session, Player player, Floor floor, Position door, int cost) {
-        for (KeyItem key : player.inventory().ofType(KeyItem.class)) {
+        for (int slot = 0; slot < player.inventory().size(); slot++) {
+            Item item = player.inventory().get(slot);
+            if (!(item instanceof KeyItem key)) {
+                continue;
+            }
             if (key.opens(floor.depth()) && !key.isMaster()) {
-                player.inventory().removeOne(key);
+                //Lauren
+                //Consumes the selected key through Player without exposing inventory mutation.
+                player.removeOneItemAt(slot);
                 return openVault(session, floor, door, cost, "You unlock the vault door. The key stays stuck in the lock.");
             }
         }

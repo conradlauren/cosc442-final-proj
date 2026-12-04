@@ -120,4 +120,20 @@ public class RunStats {
     public String causeOfDeath() {
         return causeOfDeath;
     }
+
+    //Lauren
+    //Copies run statistics so consumers cannot change the active session's score data.
+    public RunStats copy() {
+        RunStats copy = new RunStats();
+        copy.kills.putAll(kills);
+        copy.damageDealt = damageDealt;
+        copy.damageTaken = damageTaken;
+        copy.potionsDrunk = potionsDrunk;
+        copy.scrollsRead = scrollsRead;
+        copy.goldCollected = goldCollected;
+        copy.trapsTriggered = trapsTriggered;
+        copy.bossesDefeated = bossesDefeated;
+        copy.causeOfDeath = causeOfDeath;
+        return copy;
+    }
 }

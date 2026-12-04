@@ -21,7 +21,9 @@ class ShopTest {
     void buyingWithAFullInventoryDoesNotChargeOrRemoveStock() {
         Player player = new Player("Tester", new Position(1, 1));
         for (int i = 0; i < player.inventory().capacity(); i++) {
-            assertTrue(player.inventory().add(new QuestItem(QuestItem.Kind.DIPLOMA, 1)));
+            //Lauren
+            //Uses Player's controlled inventory API to fill the pack for the purchase regression test.
+            assertTrue(player.addItem(new QuestItem(QuestItem.Kind.DIPLOMA, 1)));
         }
         player.addGold(1_000);
 

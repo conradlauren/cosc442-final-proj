@@ -1,6 +1,8 @@
 package edu.towson.cosc442.halls7800.engine;
 
 import edu.towson.cosc442.halls7800.effect.EffectType;
+import edu.towson.cosc442.halls7800.combat.AttackResult;
+import edu.towson.cosc442.halls7800.combat.Combat;
 import edu.towson.cosc442.halls7800.entity.Companion;
 import edu.towson.cosc442.halls7800.entity.Creature;
 import edu.towson.cosc442.halls7800.entity.Monster;
@@ -8,6 +10,7 @@ import edu.towson.cosc442.halls7800.entity.MonsterType;
 import edu.towson.cosc442.halls7800.entity.Npc;
 import edu.towson.cosc442.halls7800.item.Potion;
 import edu.towson.cosc442.halls7800.item.QuestItem;
+import edu.towson.cosc442.halls7800.entity.PlayerView;
 import edu.towson.cosc442.halls7800.progression.AchievementTracker;
 import edu.towson.cosc442.halls7800.progression.Perk;
 import edu.towson.cosc442.halls7800.quest.Quest;
@@ -27,6 +30,7 @@ import edu.towson.cosc442.halls7800.util.Rng;
 import edu.towson.cosc442.halls7800.util.SeedDeriver;
 import edu.towson.cosc442.halls7800.world.FieldOfView;
 import edu.towson.cosc442.halls7800.world.Floor;
+import edu.towson.cosc442.halls7800.world.FloorSnapshot;
 import edu.towson.cosc442.halls7800.world.FloorView;
 import edu.towson.cosc442.halls7800.world.Position;
 import edu.towson.cosc442.halls7800.world.Terrain;
@@ -114,7 +118,7 @@ public class GameSession {
             player.heal(player.maxHp());
         }
         for (int i = 0; i < difficulty.extraHealingPotions(); i++) {
-            player.inventory().add(new Potion(Potion.Kind.HEALING, 1));
+            player.addItem(new Potion(Potion.Kind.HEALING, 1));
         }
         scheduler.add(player, 0);
         scheduleMonstersOnCurrentFloor();
@@ -159,9 +163,7 @@ public class GameSession {
     private void endPlayerTurn(int cost) {
         turn++;
         reportEffects(player, player.effects().tick(player, floor.terrainAt(player.position())));
-        for (Wand wand : player.inventory().ofType(Wand.class)) {
-            wand.tickRecharge();
-        }
+        player.tickWandRecharges();
         String hungerMessage = player.tickHunger();
         if (hungerMessage != null) {
             message(hungerMessage);
@@ -390,8 +392,86 @@ public class GameSession {
     // ----- the companion -----
 
     /** @return Doc the tiger cub, or {@code null} if Doc has not joined (or is resting) */
+    //Lauren
+    //Returns a detached companion copy to prevent external mutation of session-owned Doc.
     public Companion companion() {
+        return companion == null ? null : companion.snapshot();
+    }
+
+    Companion mutableCompanion() {
         return companion;
+    }
+
+    //Lauren
+    //Performs companion attacks against the session-owned actor without exposing that actor.
+    public AttackResult attackCompanion(Creature attacker, boolean ranged) {
+        if (companion == null) {
+            throw new IllegalStateException("Doc is not currently with the player");
+        }
+        return Combat.attack(this, attacker, companion, ranged);
+    }
+
+    //Lauren
+    //Performs player attacks against the session-owned actor without exposing that actor.
+    public AttackResult attackPlayer(Creature attacker, boolean ranged) {
+        return Combat.attack(this, attacker, player, ranged);
+    }
+
+    //Lauren
+    //Adds quest or conversation rewards through the session-owned player.
+    public void addPlayerGold(int amount) {
+        player.addGold(amount);
+    }
+
+    //Lauren
+    //Spends player gold through the session-owned player.
+    public boolean spendPlayerGold(int amount) {
+        return player.spendGold(amount);
+    }
+
+    //Lauren
+    //Adds a reward item through the session-owned player's inventory API.
+    public boolean addPlayerItem(Item item) {
+        return player.addItem(item);
+    }
+
+    //Lauren
+    //Removes quest items through the session-owned player's inventory API.
+    public void removePlayerQuestItems(QuestItem.Kind kind) {
+        player.removeQuestItems(kind);
+    }
+
+    //Lauren
+    //Applies the Warden reward through the session-owned player.
+    public Weapon improvePlayerWeapon() {
+        return player.improveWieldedWeapon();
+    }
+
+    //Lauren
+    //Applies healing through the session-owned player.
+    public void healPlayer(int amount) {
+        player.heal(amount);
+    }
+
+    //Lauren
+    //Applies a status effect through the session-owned player.
+    public void applyPlayerEffect(EffectType type, int duration, int magnitude) {
+        player.applyEffect(type, duration, magnitude);
+    }
+
+    //Lauren
+    //Identifies an item in the session-owned player's pack by its stable slot.
+    public void identifyPlayerItemAt(int slot) {
+        player.identifyItemAt(slot, identification);
+    }
+
+    //Lauren
+    //Changes terrain through the session rather than exposing the mutable floor to AI consumers.
+    public void openDoor(Position position) {
+        if (floor.terrainAt(position) != Terrain.DOOR_CLOSED) {
+            throw new IllegalArgumentException("There is no closed door at " + position);
+        }
+        floor.setTerrain(position, Terrain.DOOR_OPEN);
     }
 
     /** @return {@code true} if Doc was knocked out and is resting in the Atrium */
@@ -457,8 +537,38 @@ public class GameSession {
     }
 
     /** @return statistics collected so far */
+    //Lauren
+    //Returns detached run statistics so external consumers cannot change the active run.
     public RunStats stats() {
-        return stats;
+        return stats.copy();
+    }
+
+    //Lauren
+    //Records combat damage through GameSession instead of exposing mutable RunStats.
+    public void recordDamageDealt(int amount) {
+        stats.addDamageDealt(amount);
+    }
+
+    public void recordDamageTaken(int amount) {
+        stats.addDamageTaken(amount);
+    }
+
+    //Lauren
+    //Records item use through GameSession instead of exposing mutable RunStats.
+    public void recordPotion() {
+        stats.recordPotion();
+    }
+
+    public void recordScroll() {
+        stats.recordScroll();
+    }
+
+    public void recordGoldCollected(int amount) {
+        stats.addGoldCollected(amount);
+    }
+
+    public void recordTrap() {
+        stats.recordTrap();
     }
 
     /**
@@ -561,8 +671,7 @@ public class GameSession {
             return "The shop is closed.";
         }
         recording.add("SELL:" + slot);
-        Item item = player.inventory().get(slot);
-        String text = item == null ? "You don't have that item." : shop().sell(item, player, identification);
+        String text = shop().sell(slot, player, identification);
         message(text);
         return text;
     }
@@ -584,12 +693,14 @@ public class GameSession {
 
     private void giveStartingKit() {
         for (Item item : itemGenerator.startingKit()) {
-            player.inventory().add(item);
+            //Lauren
+            //Adds starting gear through Player before equipping it by its owned pack slot.
+            int slot = player.addItemToPack(item);
             identification.identify(item);
-            if (item instanceof Weapon w && player.weapon() == null) {
-                player.setWeapon(w);
-            } else if (item instanceof Armor a && player.wornArmor() == null) {
-                player.setWornArmor(a);
+            if (item instanceof Weapon && player.weapon() == null) {
+                player.equipWeaponAt(slot);
+            } else if (item instanceof Armor && player.wornArmor() == null) {
+                player.equipArmorAt(slot);
             }
         }
     }
@@ -759,8 +870,16 @@ public class GameSession {
     }
 
     /** @return the player */
-    public Player player() {
+    //Lauren
+    //Restricts mutable player access to engine code; other consumers use playerView().
+    Player player() {
         return player;
+    }
+
+    //Lauren
+    //Provides a player snapshot so consumers cannot directly mutate the active session.
+    public PlayerView playerView() {
+        return new PlayerView(player);
     }
 
     /**
@@ -769,13 +888,15 @@ public class GameSession {
      *
      * @return the mutable current floor
      */
-    public Floor floor() {
+    //Lauren
+    //Restricts mutable floor access to engine code; other consumers use currentFloor().
+    Floor floor() {
         return floor;
     }
 
     /** @return a read-only view of the current floor */
     public FloorView currentFloor() {
-        return floor;
+        return new FloorSnapshot(floor);
     }
 
     /** @return the current depth */
@@ -809,7 +930,9 @@ public class GameSession {
     }
 
     /** @return the turn scheduler */
-    public TurnScheduler scheduler() {
+    //Lauren
+    //Restricts mutable scheduler access to engine code.
+    TurnScheduler scheduler() {
         return scheduler;
     }
 
@@ -819,8 +942,10 @@ public class GameSession {
     }
 
     /** @return the message log */
+    //Lauren
+    //Returns a detached message log so consumers cannot add to the live session history.
     public MessageLog messages() {
-        return log;
+        return log.copy();
     }
 
     /** @return the player's sight radius in tiles */

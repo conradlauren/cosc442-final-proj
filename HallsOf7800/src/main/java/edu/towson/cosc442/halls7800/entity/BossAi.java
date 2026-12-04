@@ -4,7 +4,7 @@ import edu.towson.cosc442.halls7800.effect.EffectType;
 import edu.towson.cosc442.halls7800.engine.GameSession;
 import edu.towson.cosc442.halls7800.util.RandomStream;
 import edu.towson.cosc442.halls7800.util.Rng;
-import edu.towson.cosc442.halls7800.world.Floor;
+import edu.towson.cosc442.halls7800.world.FloorView;
 import edu.towson.cosc442.halls7800.world.Position;
 import java.util.ArrayList;
 import java.util.List;
@@ -106,7 +106,7 @@ public final class BossAi {
      * @return how many were placed
      */
     static int summon(Monster boss, MonsterType type, int count, GameSession session) {
-        Floor floor = session.floor();
+        FloorView floor = session.currentFloor();
         int placed = 0;
         for (Position p : boss.position().neighbors()) {
             if (placed >= count) {
@@ -115,7 +115,7 @@ public final class BossAi {
             if (floor.isPassable(p) && !session.isOccupied(p)) {
                 Monster minion = new Monster(type, p, false);
                 minion.alert();
-                minion.setLastKnownPlayerPosition(session.player().position());
+                minion.setLastKnownPlayerPosition(session.playerView().position());
                 session.addMonster(minion);
                 placed++;
             }
@@ -124,11 +124,11 @@ public final class BossAi {
     }
 
     private static void teleportAway(Monster boss, GameSession session) {
-        Floor floor = session.floor();
+        FloorView floor = session.currentFloor();
         Rng rng = session.rng(RandomStream.AI);
         List<Position> options = new ArrayList<>();
         for (Position p : floor.passablePositions()) {
-            if (!session.isOccupied(p) && p.distanceTo(session.player().position()) >= 6) {
+            if (!session.isOccupied(p) && p.distanceTo(session.playerView().position()) >= 6) {
                 options.add(p);
             }
         }

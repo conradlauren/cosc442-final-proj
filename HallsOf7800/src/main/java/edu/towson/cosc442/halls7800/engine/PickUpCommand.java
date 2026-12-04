@@ -33,15 +33,16 @@ public final class PickUpCommand implements Command {
             session.signal(GameEvent.Type.GOLD_PICKED_UP, here);
             return CommandResult.acted(player.actionCost(), "You pick up " + gold.quantity() + " gold.");
         }
-        if (!player.inventory().canAdd(item)) {
+        String description = session.describe(item);
+        //Lauren
+        //Adds an independent item copy and captures its slot before removing the floor object.
+        int slot = player.addItemToPack(item);
+        if (slot < 0) {
             return CommandResult.rejected("Your pack is full.");
         }
-        String description = session.describe(item);
         session.contents().removeItem(here, item);
-        player.inventory().add(item);
         session.signal(GameEvent.Type.ITEM_PICKED_UP, here);
-        int slot = player.inventory().indexOf(item);
-        String letter = slot >= 0 ? String.valueOf(Inventory.letterFor(slot)) : "?";
+        String letter = String.valueOf(Inventory.letterFor(slot));
         return CommandResult.acted(player.actionCost(), "You pick up " + description + " (" + letter + ").");
     }
 }

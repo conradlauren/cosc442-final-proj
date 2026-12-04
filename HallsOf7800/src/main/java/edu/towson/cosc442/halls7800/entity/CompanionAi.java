@@ -1,10 +1,10 @@
 package edu.towson.cosc442.halls7800.entity;
 
-import edu.towson.cosc442.halls7800.combat.Combat;
 import edu.towson.cosc442.halls7800.effect.EffectType;
 import edu.towson.cosc442.halls7800.engine.GameSession;
+import edu.towson.cosc442.halls7800.combat.Combat;
 import edu.towson.cosc442.halls7800.world.Direction;
-import edu.towson.cosc442.halls7800.world.Floor;
+import edu.towson.cosc442.halls7800.world.FloorView;
 import edu.towson.cosc442.halls7800.world.Pathfinder;
 import edu.towson.cosc442.halls7800.world.Position;
 import edu.towson.cosc442.halls7800.world.Terrain;
@@ -40,8 +40,10 @@ public final class CompanionAi {
      */
     public static int takeTurn(Companion doc, GameSession session) {
         int cost = doc.actionCost();
-        Floor floor = session.floor();
-        doc.syncLevel(session.player().level());
+        //Lauren
+        //Uses a read-only floor snapshot for companion movement decisions.
+        FloorView floor = session.currentFloor();
+        doc.syncLevel(session.playerView().level());
         session.reportEffects(doc, doc.effects().tick(doc, floor.terrainAt(doc.position())));
         if (!doc.isAlive()) {
             session.companionKnockedOut();
@@ -60,8 +62,8 @@ public final class CompanionAi {
         Monster target = healthy ? nearestAwakeEnemy(doc, session) : null;
         if (target != null) {
             step(doc, session, target.position());
-        } else if (doc.position().distanceTo(session.player().position()) > FOLLOW_DISTANCE) {
-            step(doc, session, session.player().position());
+        } else if (doc.position().distanceTo(session.playerView().position()) > FOLLOW_DISTANCE) {
+            step(doc, session, session.playerView().position());
         }
         return cost;
     }
@@ -70,7 +72,7 @@ public final class CompanionAi {
         for (Monster m : session.monsters()) {
             if (m.position().isAdjacentTo(doc.position()) && !m.type().has(MonsterTrait.STATIONARY)) {
                 Direction d = Direction.toward(doc.position(), m.position()).orElseThrow();
-                if (session.floor().canStep(doc.position(), d, false)) {
+                if (session.currentFloor().canStep(doc.position(), d, false)) {
                     return m;
                 }
             }
@@ -93,7 +95,7 @@ public final class CompanionAi {
     }
 
     private static void step(Companion doc, GameSession session, Position goal) {
-        Floor floor = session.floor();
+        FloorView floor = session.currentFloor();
         List<Position> path = Pathfinder.findPath(floor, doc.position(), goal, true,
                 p -> session.isOccupied(p) && !p.equals(goal));
         if (path.isEmpty()) {
@@ -104,7 +106,9 @@ public final class CompanionAi {
             return;
         }
         if (floor.terrainAt(next) == Terrain.DOOR_CLOSED) {
-            floor.setTerrain(next, Terrain.DOOR_OPEN);
+            //Lauren
+            //Opens doors through the session instead of mutating the floor snapshot.
+            session.openDoor(next);
             return;
         }
         session.moveCreature(doc, next);

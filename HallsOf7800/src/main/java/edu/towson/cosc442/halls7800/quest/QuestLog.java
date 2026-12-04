@@ -3,7 +3,7 @@ package edu.towson.cosc442.halls7800.quest;
 import edu.towson.cosc442.halls7800.engine.GameRules;
 import edu.towson.cosc442.halls7800.engine.GameSession;
 import edu.towson.cosc442.halls7800.entity.MonsterType;
-import edu.towson.cosc442.halls7800.item.Inventory;
+import edu.towson.cosc442.halls7800.item.InventoryView;
 import edu.towson.cosc442.halls7800.item.QuestItem;
 import edu.towson.cosc442.halls7800.world.Floor;
 import java.util.ArrayList;
@@ -66,7 +66,7 @@ public class QuestLog {
      * @param session the game
      */
     public void update(GameSession session) {
-        Inventory pack = session.player().inventory();
+        InventoryView pack = session.playerView().inventory();
         get(Quest.Id.DIPLOMA).setProgress(countQuestItems(pack, QuestItem.Kind.DIPLOMA));
         get(Quest.Id.LOST_REQUIREMENTS).setProgress(countQuestItems(pack, QuestItem.Kind.REQUIREMENTS_PAGE));
         get(Quest.Id.MUTATION_TRIAL).setProgress(mutantsKilled);
@@ -80,7 +80,7 @@ public class QuestLog {
      * @param kind a quest item kind
      * @return how many of that item the pack holds
      */
-    public static int countQuestItems(Inventory pack, QuestItem.Kind kind) {
+    public static int countQuestItems(InventoryView pack, QuestItem.Kind kind) {
         //Lauren
         //Count quantities within stacks so stacked quest items advance progress correctly.
         return pack.ofType(QuestItem.class).stream()

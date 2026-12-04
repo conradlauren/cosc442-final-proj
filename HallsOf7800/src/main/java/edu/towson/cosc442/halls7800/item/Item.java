@@ -94,6 +94,12 @@ public abstract class Item {
         return quantity;
     }
 
+    //Lauren
+    //Creates an independent item snapshot so read-only inventory views cannot expose owned items.
+    public final Item copy() {
+        return copyWithQuantity(quantity);
+    }
+
     /**
      * @param quantity new stack size (at least 1)
      */
