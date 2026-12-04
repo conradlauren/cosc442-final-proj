@@ -77,8 +77,7 @@ public final class Conversations {
     private static String archivist(GameSession session) {
         QuestLog log = session.quests();
         //Lauren
-        //Reads player data from a snapshot and routes quest rewards through GameSession.
-        PlayerView player = session.playerView();
+        //Avoids creating an unused player snapshot while routing quest rewards through GameSession.
         if (log.state(Quest.Id.DIPLOMA) == Quest.State.READY) {
             return "Archivist Dehlinger: \"You found it! The Diploma of Ascendance. "
                     + "Take the stairs to the south and claim your commencement.\"";
