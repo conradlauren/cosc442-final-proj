@@ -1,8 +1,10 @@
 package edu.towson.cosc442.halls7800.combat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import edu.towson.cosc442.halls7800.effect.EffectType;
 import edu.towson.cosc442.halls7800.entity.Monster;
 import edu.towson.cosc442.halls7800.entity.MonsterType;
 import edu.towson.cosc442.halls7800.entity.Player;
@@ -25,5 +27,22 @@ class CombatResolverTest {
         assertTrue(result.hit());
         assertEquals(3, result.damage());
         assertEquals(MonsterType.OFF_BY_ONE_GOBLIN.maxHp() - 3, goblin.hp());
+    }
+
+    //Lauren
+    //A fully shielded attack must not inflict its on-hit effect.
+    @Test
+    void fullyAbsorbedHitDoesNotInflictOnHitEffect() {
+        AttackProfile poisonBite = new AttackProfile(100, 1, 2, DamageType.ARCANE, 0,
+                EffectType.POISONED, 100, 3, 1, "bite");
+        goblin.applyEffect(EffectType.SHIELDED, 5, 5);
+        ScriptedRng rng = new ScriptedRng(0, 99, 0, 0);
+
+        AttackResult result = CombatResolver.resolve(player, goblin, poisonBite, rng);
+
+        assertTrue(result.hit());
+        assertEquals(0, result.damage());
+        assertEquals(1, result.absorbed());
+        assertFalse(goblin.effects().has(EffectType.POISONED));
     }
 }

@@ -81,7 +81,9 @@ public final class CombatResolver {
         int dealt = defender.takeDamage(afterShield);
 
         EffectType inflicted = null;
-        if (damage > 0 && defender.isAlive() && attack.onHitEffect() != null
+        //Lauren
+        //Only apply on-hit effects when damage passes through the shield.
+        if (dealt > 0 && defender.isAlive() && attack.onHitEffect() != null
                 && rng.nextInt(100) < attack.onHitPercent()) {
             EffectManager.Outcome outcome = defender.applyEffect(attack.onHitEffect(),
                     attack.effectDuration(), attack.effectMagnitude());
