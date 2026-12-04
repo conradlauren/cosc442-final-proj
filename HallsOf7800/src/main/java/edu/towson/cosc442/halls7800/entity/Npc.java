@@ -80,8 +80,10 @@ public class Npc extends Creature {
      * @param role who the NPC is
      * @param position where the NPC stands
      */
+    //Lauren
+    //Validates NPC roles before evaluating them in the Creature constructor.
     public Npc(Role role, Position position) {
-        this(role, position, null);
+        this(validateRole(role), position, null, true);
     }
 
     /**
@@ -89,10 +91,20 @@ public class Npc extends Creature {
      * @param position where the NPC stands
      * @param text what a sign says (ignored for characters)
      */
+    //Lauren
+    //Validates the NPC role before initializing the Creature superclass.
     public Npc(Role role, Position position, String text) {
+        this(validateRole(role), position, text, true);
+    }
+
+    private Npc(Role role, Position position, String text, boolean validated) {
         super(role.displayName(), position, 999);
-        this.role = Objects.requireNonNull(role, "role");
+        this.role = role;
         this.text = text;
+    }
+
+    private static Role validateRole(Role role) {
+        return Objects.requireNonNull(role, "role");
     }
 
     /** @return the sign's text, or {@code null} */

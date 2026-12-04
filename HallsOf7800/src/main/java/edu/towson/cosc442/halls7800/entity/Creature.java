@@ -29,19 +29,34 @@ public abstract class Creature extends Actor {
     private int baseActionCost = GameRules.NORMAL_ACTION_COST;
     private final EffectManager effects = new EffectManager();
 
+    private record ValidatedArguments(String name, Position position, int maxHp) {
+    }
+
     /**
      * @param name display name (lower case for monsters, e.g. "giant rat")
      * @param position starting position
      * @param maxHp maximum (and starting) hit points
      */
+    //Lauren
+    //Validates creature state before initializing any Creature fields.
     protected Creature(String name, Position position, int maxHp) {
-        this.name = Objects.requireNonNull(name, "name");
-        this.position = Objects.requireNonNull(position, "position");
+        this(validateArguments(name, position, maxHp));
+    }
+
+    private Creature(ValidatedArguments arguments) {
+        this.name = arguments.name();
+        this.position = arguments.position();
+        this.maxHp = arguments.maxHp();
+        this.hp = arguments.maxHp();
+    }
+
+    private static ValidatedArguments validateArguments(String name, Position position, int maxHp) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(position, "position");
         if (maxHp < 1) {
             throw new IllegalArgumentException("maxHp must be positive");
         }
-        this.maxHp = maxHp;
-        this.hp = maxHp;
+        return new ValidatedArguments(name, position, maxHp);
     }
 
     /** @return display name */

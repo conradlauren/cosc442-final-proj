@@ -28,10 +28,17 @@ public class EffectManager {
         CANCELED
     }
 
-    private final Map<EffectType, StatusEffect> active = new EnumMap<>(EffectType.class);
+    private final Map<EffectType, StatusEffect> active;
 
     /** Creates an empty effect manager. */
+    //Lauren
+    //Initializes empty state through the no-validation map constructor.
     public EffectManager() {
+        this(new EnumMap<>(EffectType.class));
+    }
+
+    private EffectManager(Map<EffectType, StatusEffect> active) {
+        this.active = active;
     }
 
     /**
@@ -40,13 +47,19 @@ public class EffectManager {
      * @param other the effect manager to copy
      */
     //Lauren
-    //Copies active effects so EffectManager snapshots cannot expose owned status-effect state.
+    //Validates and copies the source before constructing an EffectManager snapshot.
     public EffectManager(EffectManager other) {
+        this(copyActiveEffects(other));
+    }
+
+    private static Map<EffectType, StatusEffect> copyActiveEffects(EffectManager other) {
         Objects.requireNonNull(other, "other");
+        Map<EffectType, StatusEffect> copy = new EnumMap<>(EffectType.class);
         for (StatusEffect effect : other.active.values()) {
-            active.put(effect.type(), new StatusEffect(effect.type(),
+            copy.put(effect.type(), new StatusEffect(effect.type(),
                     effect.remaining(), effect.magnitude()));
         }
+        return copy;
     }
 
     /**

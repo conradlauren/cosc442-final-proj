@@ -85,6 +85,9 @@ public class GameSession {
     private int deepestReached;
     private int sightRadius = GameRules.DEFAULT_SIGHT_RADIUS;
 
+    private record ValidatedSetup(FloorSource floorSource, Difficulty difficulty) {
+    }
+
     /**
      * Starts a new run in the Atrium.
      *
@@ -92,8 +95,10 @@ public class GameSession {
      * @param floorSource supplies each floor on first visit
      * @param playerName the adventurer's name
      */
+    //Lauren
+    //Validates the floor source before delegating the default-difficulty setup.
     public GameSession(long seed, FloorSource floorSource, String playerName) {
-        this(seed, floorSource, playerName, Difficulty.UNDERGRADUATE);
+        this(seed, validateSetup(floorSource, Difficulty.UNDERGRADUATE), playerName);
     }
 
     /**
@@ -104,10 +109,16 @@ public class GameSession {
      * @param playerName the adventurer's name
      * @param difficulty how hard the run is
      */
+    //Lauren
+    //Validates required setup objects before initializing a game session.
     public GameSession(long seed, FloorSource floorSource, String playerName, Difficulty difficulty) {
+        this(seed, validateSetup(floorSource, difficulty), playerName);
+    }
+
+    private GameSession(long seed, ValidatedSetup setup, String playerName) {
         this.seed = seed;
-        this.difficulty = Objects.requireNonNull(difficulty, "difficulty");
-        this.floorSource = Objects.requireNonNull(floorSource, "floorSource");
+        this.difficulty = setup.difficulty();
+        this.floorSource = setup.floorSource();
         this.identification = new Identification(rng(RandomStream.IDENTIFY));
         this.floor = obtainFloor(GameRules.HUB_DEPTH);
         this.player = new Player(playerName, floor.entrance());
@@ -124,6 +135,12 @@ public class GameSession {
         scheduleMonstersOnCurrentFloor();
         refreshVisibility();
         message(floorSource.welcomeMessage());
+    }
+
+    private static ValidatedSetup validateSetup(FloorSource floorSource, Difficulty difficulty) {
+        Objects.requireNonNull(difficulty, "difficulty");
+        Objects.requireNonNull(floorSource, "floorSource");
+        return new ValidatedSetup(floorSource, difficulty);
     }
 
     /**

@@ -73,8 +73,18 @@ public class Quest {
     /**
      * @param id which quest
      */
+    //Lauren
+    //Validates the quest identifier before initializing quest state.
     public Quest(Id id) {
-        this.id = Objects.requireNonNull(id, "id");
+        this(validateId(id), true);
+    }
+
+    private Quest(Id id, boolean validated) {
+        this.id = id;
+    }
+
+    private static Id validateId(Id id) {
+        return Objects.requireNonNull(id, "id");
     }
 
     /** @return which quest */

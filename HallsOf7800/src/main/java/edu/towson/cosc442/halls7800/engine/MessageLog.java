@@ -29,14 +29,27 @@ public class MessageLog {
     private final int capacity;
     private final Deque<Entry> entries = new ArrayDeque<>();
 
+    private record ValidCapacity(int value) {
+    }
+
     /**
      * @param capacity maximum number of entries kept (at least 1)
      */
+    //Lauren
+    //Checks the message-log bound before its instance is initialized.
     public MessageLog(int capacity) {
+        this(validateCapacity(capacity));
+    }
+
+    private MessageLog(ValidCapacity capacity) {
+        this.capacity = capacity.value();
+    }
+
+    private static ValidCapacity validateCapacity(int capacity) {
         if (capacity < 1) {
             throw new IllegalArgumentException("capacity must be at least 1");
         }
-        this.capacity = capacity;
+        return new ValidCapacity(capacity);
     }
 
     /**

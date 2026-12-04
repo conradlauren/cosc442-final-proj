@@ -14,11 +14,21 @@ public abstract class Item {
     /**
      * @param quantity number of items in the stack (at least 1)
      */
+    //Lauren
+    //Validates stack quantity before initializing Item state.
     protected Item(int quantity) {
+        this(validateQuantity(quantity), true);
+    }
+
+    private Item(int quantity, boolean validated) {
+        this.quantity = quantity;
+    }
+
+    protected static int validateQuantity(int quantity) {
         if (quantity < 1) {
             throw new IllegalArgumentException("quantity must be at least 1");
         }
-        this.quantity = quantity;
+        return quantity;
     }
 
     /** @return the item's category */

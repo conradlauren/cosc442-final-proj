@@ -69,14 +69,25 @@ public class Wand extends Item {
      * @param kind the wand kind
      * @param charges starting (and maximum) charges
      */
+    //Lauren
+    //Validates wand kind and charges before initializing the item hierarchy.
     public Wand(Kind kind, int charges) {
-        super(1);
-        this.kind = Objects.requireNonNull(kind, "kind");
+        this(validateKindAndCharges(kind, charges), kind, charges, true);
+    }
+
+    private Wand(int quantity, Kind kind, int charges, boolean validated) {
+        super(quantity);
+        this.kind = kind;
+        this.capacity = charges;
+        this.charges = charges;
+    }
+
+    private static int validateKindAndCharges(Kind kind, int charges) {
+        Objects.requireNonNull(kind, "kind");
         if (charges < 1) {
             throw new IllegalArgumentException("A wand needs at least one charge");
         }
-        this.capacity = charges;
-        this.charges = charges;
+        return 1;
     }
 
     /** @return the wand kind */

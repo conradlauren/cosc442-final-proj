@@ -57,9 +57,21 @@ public class Potion extends Item {
      * @param kind the potion kind
      * @param quantity stack size
      */
+    //Lauren
+    //Validates potion kind and quantity before initializing the item hierarchy.
     public Potion(Kind kind, int quantity) {
+        this(validateArguments(kind, quantity), kind, true);
+    }
+
+    private Potion(int quantity, Kind kind, boolean validated) {
         super(quantity);
-        this.kind = Objects.requireNonNull(kind, "kind");
+        this.kind = kind;
+    }
+
+    private static int validateArguments(Kind kind, int quantity) {
+        int validQuantity = validateQuantity(quantity);
+        Objects.requireNonNull(kind, "kind");
+        return validQuantity;
     }
 
     /** @return the potion kind */

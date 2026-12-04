@@ -59,9 +59,21 @@ public class ThrownWeapon extends Item {
      * @param kind missile kind
      * @param quantity stack size
      */
+    //Lauren
+    //Validates missile kind and quantity before initializing the item hierarchy.
     public ThrownWeapon(Kind kind, int quantity) {
+        this(validateArguments(kind, quantity), kind, true);
+    }
+
+    private ThrownWeapon(int quantity, Kind kind, boolean validated) {
         super(quantity);
-        this.kind = Objects.requireNonNull(kind, "kind");
+        this.kind = kind;
+    }
+
+    private static int validateArguments(Kind kind, int quantity) {
+        int validQuantity = validateQuantity(quantity);
+        Objects.requireNonNull(kind, "kind");
+        return validQuantity;
     }
 
     /** @return the missile kind */

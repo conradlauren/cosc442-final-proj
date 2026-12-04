@@ -24,6 +24,9 @@ public class Floor implements FloorView {
     private Position entrance;
     private Position exit;
 
+    private record ValidatedArguments(int width, int height, int depth, String name) {
+    }
+
     /**
      * Creates a floor filled entirely with walls.
      *
@@ -32,21 +35,33 @@ public class Floor implements FloorView {
      * @param depth dungeon depth; 0 is the Atrium hub
      * @param name display name
      */
+    //Lauren
+    //Validates floor dimensions and name before allocating floor state.
     public Floor(int width, int height, int depth, String name) {
+        this(validateArguments(width, height, depth, name));
+    }
+
+    private Floor(ValidatedArguments arguments) {
+        int width = arguments.width();
+        int height = arguments.height();
+        this.width = width;
+        this.height = height;
+        this.depth = arguments.depth();
+        this.name = arguments.name();
+        this.tiles = new Terrain[height][width];
+        this.visible = new boolean[height][width];
+        this.explored = new boolean[height][width];
+        fill(Terrain.WALL);
+    }
+
+    private static ValidatedArguments validateArguments(int width, int height, int depth, String name) {
         if (width < 3 || height < 3) {
             throw new IllegalArgumentException("Floor must be at least 3x3, was " + width + "x" + height);
         }
         if (depth < 0) {
             throw new IllegalArgumentException("Depth cannot be negative: " + depth);
         }
-        this.width = width;
-        this.height = height;
-        this.depth = depth;
-        this.name = Objects.requireNonNull(name, "name");
-        this.tiles = new Terrain[height][width];
-        this.visible = new boolean[height][width];
-        this.explored = new boolean[height][width];
-        fill(Terrain.WALL);
+        return new ValidatedArguments(width, height, depth, Objects.requireNonNull(name, "name"));
     }
 
     @Override

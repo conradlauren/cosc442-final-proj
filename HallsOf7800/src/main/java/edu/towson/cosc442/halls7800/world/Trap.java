@@ -51,9 +51,19 @@ public class Trap {
      * @param type the kind of trap
      * @param hidden whether the player has not yet found it
      */
+    //Lauren
+    //Validates trap type before initializing trap state.
     public Trap(Type type, boolean hidden) {
-        this.type = Objects.requireNonNull(type, "type");
+        this(validateType(type), hidden, true);
+    }
+
+    private Trap(Type type, boolean hidden, boolean validated) {
+        this.type = type;
         this.hidden = hidden;
+    }
+
+    private static Type validateType(Type type) {
+        return Objects.requireNonNull(type, "type");
     }
 
     /** @return the kind of trap */
