@@ -44,7 +44,9 @@ public final class CompanionAi {
         //Uses a read-only floor snapshot for companion movement decisions.
         FloorView floor = session.currentFloor();
         doc.syncLevel(session.playerView().level());
-        session.reportEffects(doc, doc.effects().tick(doc, floor.terrainAt(doc.position())));
+        //Lauren
+        //Ticks companion effects through Creature without exposing mutable effect state.
+        session.reportEffects(doc, doc.tickEffects(floor.terrainAt(doc.position())));
         if (!doc.isAlive()) {
             session.companionKnockedOut();
             return cost;

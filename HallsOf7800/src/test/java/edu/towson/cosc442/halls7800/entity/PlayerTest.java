@@ -1,11 +1,14 @@
 package edu.towson.cosc442.halls7800.entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import edu.towson.cosc442.halls7800.item.Armor;
 import edu.towson.cosc442.halls7800.item.Weapon;
+import edu.towson.cosc442.halls7800.effect.EffectManager;
+import edu.towson.cosc442.halls7800.effect.EffectType;
 import edu.towson.cosc442.halls7800.world.Position;
 import org.junit.jupiter.api.Test;
 
@@ -48,5 +51,20 @@ class PlayerTest {
         assertTrue(player.isWieldingAt(slot));
         assertThrows(IllegalArgumentException.class, () -> player.equipArmorAt(slot));
         assertThrows(IllegalArgumentException.class, () -> player.equipWeaponAt(5));
+    }
+
+    //Lauren
+    //Mutating an externally obtained effects snapshot cannot change the player's effect state.
+    @Test
+    void effectsSnapshotCannotMutatePlayerState() {
+        Player player = new Player("Ada", new Position(1, 1));
+        player.applyEffect(EffectType.POISONED, 4, 1);
+
+        EffectManager snapshot = player.effects();
+        snapshot.remove(EffectType.POISONED);
+        snapshot.apply(EffectType.BURNING, 3, 2);
+
+        assertTrue(player.effects().has(EffectType.POISONED));
+        assertFalse(player.effects().has(EffectType.BURNING));
     }
 }

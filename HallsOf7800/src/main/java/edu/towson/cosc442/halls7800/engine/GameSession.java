@@ -162,7 +162,9 @@ public class GameSession {
      */
     private void endPlayerTurn(int cost) {
         turn++;
-        reportEffects(player, player.effects().tick(player, floor.terrainAt(player.position())));
+        //Lauren
+        //Ticks player effects through Creature so the effects() snapshot remains defensive.
+        reportEffects(player, player.tickEffects(floor.terrainAt(player.position())));
         player.tickWandRecharges();
         String hungerMessage = player.tickHunger();
         if (hungerMessage != null) {

@@ -7,6 +7,8 @@ import edu.towson.cosc442.halls7800.effect.EffectType;
 import edu.towson.cosc442.halls7800.engine.Actor;
 import edu.towson.cosc442.halls7800.engine.GameRules;
 import edu.towson.cosc442.halls7800.world.Position;
+import edu.towson.cosc442.halls7800.world.Terrain;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -199,9 +201,11 @@ public abstract class Creature extends Actor {
 
     // ----- effects -----
 
-    /** @return this creature's status effects */
+    /** @return a defensive snapshot of this creature's status effects */
     public EffectManager effects() {
-        return effects;
+        //Lauren
+        //Returns a snapshot so external callers cannot mutate the creature's owned effect state.
+        return new EffectManager(effects);
     }
 
     /**
@@ -219,6 +223,34 @@ public abstract class Creature extends Actor {
             return EffectManager.Outcome.RESISTED;
         }
         return effects.apply(type, duration, magnitude);
+    }
+
+    /** Runs this creature's owned effects for one turn. */
+    public List<String> tickEffects(Terrain standingOn) {
+        //Lauren
+        //Keeps effect ticking on the owning Creature while effects() remains a defensive snapshot.
+        return effects.tick(this, standingOn);
+    }
+
+    /** Removes an effect from this creature and reports whether it was active. */
+    public boolean removeEffect(EffectType type) {
+        //Lauren
+        //Routes effect removal through Creature without exposing mutable effect state.
+        return effects.remove(type);
+    }
+
+    /** Removes every harmful effect from this creature. */
+    public int cureHarmfulEffects() {
+        //Lauren
+        //Routes harmful-effect curing through Creature without exposing mutable effect state.
+        return effects.cureHarmful();
+    }
+
+    /** Lets this creature's shield absorb damage. */
+    public int absorbEffectDamage(int damage) {
+        //Lauren
+        //Keeps shield absorption on the owned EffectManager instead of returning mutable state.
+        return effects.absorb(damage);
     }
 
     // ----- message grammar -----

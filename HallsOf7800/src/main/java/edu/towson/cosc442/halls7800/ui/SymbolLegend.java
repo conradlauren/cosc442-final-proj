@@ -37,6 +37,13 @@ final class SymbolLegend {
     private SymbolLegend() {
     }
 
+    //Lauren
+    //Keeps column selection integer-based before multiplying it into a floating-point screen position.
+    static double columnX(int index, int perColumn, double columnWidth) {
+        int column = Math.floorDiv(index, perColumn);
+        return 40 + (double) column * columnWidth;
+    }
+
     private static List<Entry> build() {
         List<Entry> e = new ArrayList<>();
         Monster awake = new Monster(MonsterType.OFF_BY_ONE_GOBLIN, ORIGIN, false);
@@ -133,7 +140,9 @@ final class SymbolLegend {
         Font headingFont = Font.font("Monospaced", FontWeight.BOLD, Math.max(10, Math.min(13, rowHeight * 0.45)));
         for (int i = 0; i < ENTRIES.size(); i++) {
             Entry entry = ENTRIES.get(i);
-            double x = 40 + (i / perColumn) * columnWidth;
+            //Lauren
+            //Calculates the integer column first, then converts it to a fractional layout coordinate.
+            double x = columnX(i, perColumn, columnWidth);
             double y = 64 + (i % perColumn) * rowHeight;
             if (entry.painter() == null) {
                 g.setFill(Color.web("#f2c14e"));

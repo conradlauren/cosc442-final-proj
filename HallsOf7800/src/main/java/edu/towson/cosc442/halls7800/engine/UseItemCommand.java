@@ -141,7 +141,9 @@ public record UseItemCommand(int slot) implements Command {
         String effect = switch (kind) {
             case HEALING -> {
                 player.heal(Math.max(10, player.maxHp() / 2));
-                player.effects().remove(EffectType.POISONED);
+                //Lauren
+                //Removes poison through Creature while effect snapshots remain defensive.
+                player.removeEffect(EffectType.POISONED);
                 yield "You feel much better.";
             }
             case VITALITY -> {
@@ -158,7 +160,9 @@ public record UseItemCommand(int slot) implements Command {
                 yield "A shimmering barrier surrounds you.";
             }
             case CLEANSING -> {
-                int cured = player.effects().cureHarmful();
+                //Lauren
+                //Cures harmful effects through Creature while effect snapshots remain defensive.
+                int cured = player.cureHarmfulEffects();
                 yield cured > 0 ? "A cool wave washes your afflictions away." : "You feel refreshed.";
             }
             case REGENERATION -> {

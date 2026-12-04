@@ -1,8 +1,8 @@
 package edu.towson.cosc442.halls7800.combat;
 
-import edu.towson.cosc442.halls7800.effect.EffectManager;
 import edu.towson.cosc442.halls7800.effect.EffectType;
 import edu.towson.cosc442.halls7800.entity.Creature;
+import edu.towson.cosc442.halls7800.effect.EffectManager;
 import edu.towson.cosc442.halls7800.util.Rng;
 
 /**
@@ -75,8 +75,9 @@ public final class CombatResolver {
         if (defender.isImmuneTo(attack.damageType())) {
             return new AttackResult(true, critical, 0, 0, true, false, null);
         }
-        EffectManager defenderEffects = defender.effects();
-        int afterShield = defenderEffects.absorb(damage);
+        //Lauren
+        //Absorbs combat damage through the Creature-owned effect state instead of a snapshot.
+        int afterShield = defender.absorbEffectDamage(damage);
         int absorbed = damage - afterShield;
         int dealt = defender.takeDamage(afterShield);
 

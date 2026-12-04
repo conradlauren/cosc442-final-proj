@@ -153,11 +153,19 @@ public class RoomDecorator {
         for (Position p : room.interior()) {
             int ix = p.x() - room.left();
             int iy = p.y() - room.top();
-            if (ix % 2 == 1 && iy % 2 == 1 && ix < room.width() - 1 && iy < room.height() - 1
+            //Lauren
+            //Uses sign-independent parity checks so odd relative coordinates always receive pillars.
+            if (isOdd(ix) && isOdd(iy) && ix < room.width() - 1 && iy < room.height() - 1
                     && !approach.contains(p)) {
                 floor.setTerrain(p, Terrain.PILLAR);
             }
         }
+    }
+
+    //Lauren
+    //Checks parity without Java remainder semantics changing for negative coordinates.
+    static boolean isOdd(int coordinate) {
+        return (coordinate & 1) == 1;
     }
 
     private static void paintPool(Floor floor, Room room) {

@@ -66,7 +66,9 @@ public final class MonsterAi {
         //Uses a read-only floor snapshot for monster terrain decisions.
         FloorView floor = session.currentFloor();
 
-        session.reportEffects(monster, monster.effects().tick(monster, floor.terrainAt(monster.position())));
+        //Lauren
+        //Ticks monster effects through Creature without exposing mutable effect state.
+        session.reportEffects(monster, monster.tickEffects(floor.terrainAt(monster.position())));
         if (!monster.isAlive()) {
             session.killMonster(monster, null);
             return cost;
