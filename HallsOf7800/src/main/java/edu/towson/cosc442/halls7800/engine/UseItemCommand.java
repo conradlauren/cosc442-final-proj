@@ -221,10 +221,13 @@ public record UseItemCommand(int slot) implements Command {
 
     private static String introspect(GameSession session, Player player) {
         Identification id = session.identification();
-        for (Item item : player.inventory().items()) {
-            if (!id.isIdentified(item)) {
-                id.identify(item);
-                return "You study your belongings. That is " + session.describe(item) + ".";
+        List<Item> items = player.inventory().items();
+        for (int slot = 0; slot < items.size(); slot++) {
+            if (!id.isIdentified(items.get(slot))) {
+                //Zaynab
+                //Identifies the real item in the pack by slot, not the copy returned by inventory().
+                player.identifyItemAt(slot, id);
+                return "You study your belongings. That is " + session.describe(player.inventory().get(slot)) + ".";
             }
         }
         return "You study your belongings but learn nothing new.";

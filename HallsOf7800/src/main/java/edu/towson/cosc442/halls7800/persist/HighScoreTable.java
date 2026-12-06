@@ -71,7 +71,15 @@ public class HighScoreTable {
     public int add(Entry entry) {
         entries.add(entry);
         entries.sort(ORDER);
-        int index = entries.indexOf(entry);
+        //Zaynab
+        //Finds this exact run by identity; indexOf() matched an older identical record and reported the wrong rank.
+        int index = -1;
+        for (int i = 0; i < entries.size(); i++) {
+            if (entries.get(i) == entry) {
+                index = i;
+                break;
+            }
+        }
         while (entries.size() > CAPACITY) {
             entries.remove(entries.size() - 1);
         }
@@ -79,11 +87,13 @@ public class HighScoreTable {
     }
 
     /**
-     * @param score a score
-     * @return {@code true} if a run with that score would be listed
+     * @param candidate a finished run
+     * @return {@code true} if {@link #add(Entry)} would list that run
      */
-    public boolean qualifies(int score) {
-        return entries.size() < CAPACITY || score > entries.get(entries.size() - 1).score();
+    //Zaynab
+    //Uses the same ordering as add() (score, then depth, then turns) so ties are judged the same way.
+    public boolean qualifies(Entry candidate) {
+        return entries.size() < CAPACITY || ORDER.compare(candidate, entries.get(entries.size() - 1)) < 0;
     }
 
     /** @return the entries, best first */

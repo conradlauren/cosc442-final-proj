@@ -1,57 +1,49 @@
 package edu.towson.cosc442.halls7800.engine;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 import edu.towson.cosc442.halls7800.gen.FixedFloorSource;
 import edu.towson.cosc442.halls7800.world.Direction;
 import edu.towson.cosc442.halls7800.world.Position;
 import edu.towson.cosc442.halls7800.world.Terrain;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class CloseDoorCommandTest {
+public class CloseDoorCommandTest {
 
-    //Zaynab
-    //The only open spot next to the player is the doorway, so Doc gets placed in it.
-    private GameSession sessionWithDocInDoorway() {
-        FixedFloorSource source = new FixedFloorSource()
-                .add("Hub",
-                        "#####",
-                        "#@'.#",
-                        "#####");
-        GameSession game = new GameSession(1L, source, "Tester");
-        assertTrue(game.recruitCompanion());
-        assertEquals(new Position(2, 1), game.companion().position());
-        return game;
+    private GameSession game;
+    private Position door;
+
+    @BeforeEach
+    public void setUp() {
+
+        FixedFloorSource source = new FixedFloorSource().add("Hub", "#####", "#@'.#", "#####");
+        game = new GameSession(1L, source, "Tester");
+        door = new Position(2, 1);
     }
 
     //Zaynab
-    //Closing a door on Doc should be refused, the same way it is for a monster in the doorway.
+    //Doc gets placed in the doorway since its the only open spot, so the door shouldnt close on him
     @Test
-    void cannotCloseDoorOnCompanionInDoorway() {
-        GameSession game = sessionWithDocInDoorway();
+    void closeDoor_DocInDoorway() {
+
+        game.recruitCompanion();
 
         CommandResult result = game.submit(new CloseDoorCommand(Direction.EAST));
 
+        assertEquals(door, game.companion().position());
         assertFalse(result.performed());
-        assertEquals(Terrain.DOOR_OPEN, game.floor().terrainAt(new Position(2, 1)));
+        assertEquals(Terrain.DOOR_OPEN, game.floor().terrainAt(door));
     }
 
     //Zaynab
-    //Closing an empty open door still works (regression check for the fix).
+    //Makes sure closing an empty door still works after the fix
     @Test
-    void closesEmptyOpenDoor() {
-        FixedFloorSource source = new FixedFloorSource()
-                .add("Hub",
-                        "#####",
-                        "#@'.#",
-                        "#####");
-        GameSession game = new GameSession(1L, source, "Tester");
+    void closeDoor_EmptyDoorway() {
 
         CommandResult result = game.submit(new CloseDoorCommand(Direction.EAST));
 
         assertTrue(result.performed());
-        assertEquals(Terrain.DOOR_CLOSED, game.floor().terrainAt(new Position(2, 1)));
+        assertEquals(Terrain.DOOR_CLOSED, game.floor().terrainAt(door));
     }
 }

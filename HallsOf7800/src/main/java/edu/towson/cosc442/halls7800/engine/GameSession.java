@@ -280,6 +280,9 @@ public class GameSession {
             stats.recordBoss();
             achievements.onBossDefeated(this);
         }
+        //Zaynab
+        //Counts quest kills no matter what killed the monster, so a mutant that burns or is poisoned to death still counts.
+        quests.onMonsterKilled(monster.type());
         boolean byCompanion = killer instanceof Companion;
         if (byCompanion) {
             companion.recordKill();
@@ -288,7 +291,6 @@ public class GameSession {
             message((byCompanion ? Companion.NAME + " defeats " : "You defeat ") + monster.object() + ".");
             player.recordKill();
             stats.recordKill(monster.type());
-            quests.onMonsterKilled(monster.type());
             for (String text : player.gainExperience(monster.type().experience(), rng(RandomStream.EFFECTS))) {
                 message(text);
                 if (text.startsWith("Welcome to level")) {

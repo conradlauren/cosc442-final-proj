@@ -1,6 +1,7 @@
 package edu.towson.cosc442.halls7800.engine;
 
 import edu.towson.cosc442.halls7800.effect.EffectType;
+import edu.towson.cosc442.halls7800.entity.Companion;
 import edu.towson.cosc442.halls7800.entity.Creature;
 import edu.towson.cosc442.halls7800.entity.Monster;
 import edu.towson.cosc442.halls7800.util.RandomStream;
@@ -109,8 +110,10 @@ public final class Hazards {
     private static void igniteUnderBurningCreatures(GameSession session) {
         List<Creature> creatures = new ArrayList<>(session.monsters());
         creatures.add(session.player());
-        if (session.companion() != null) {
-            creatures.add(session.companion());
+        //Zaynab
+        //Checks the real companion so a burning Doc can still ignite grass.
+        if (session.mutableCompanion() != null) {
+            creatures.add(session.mutableCompanion());
         }
         for (Creature c : creatures) {
             if (c.effects().has(EffectType.BURNING)) {
@@ -123,8 +126,11 @@ public final class Hazards {
         if (session.player().position().equals(p)) {
             return session.player();
         }
-        if (session.companion() != null && session.companion().position().equals(p)) {
-            return session.companion();
+        //Zaynab
+        //Returns the real companion so fire damage lands on Doc instead of a copy.
+        Companion doc = session.mutableCompanion();
+        if (doc != null && doc.position().equals(p)) {
+            return doc;
         }
         Monster m = session.monsterAt(p);
         return m;

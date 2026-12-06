@@ -53,7 +53,9 @@ public record MoveCommand(Direction direction) implements Command {
 
         Position from = player.position();
         Position target = from.step(actual);
-        Companion doc = session.companion();
+        //Zaynab
+        //Uses the real companion so the swap moves Doc, not a snapshot copy.
+        Companion doc = session.mutableCompanion();
         if (doc != null && doc.position().equals(target) && floor.canStep(from, actual, false)) {
             doc.setPosition(from);
             session.moveCreature(player, target);
