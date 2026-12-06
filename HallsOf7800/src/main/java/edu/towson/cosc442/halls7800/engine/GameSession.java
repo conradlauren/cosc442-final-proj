@@ -135,7 +135,19 @@ public class GameSession {
         scheduleMonstersOnCurrentFloor();
         refreshVisibility();
         message(floorSource.welcomeMessage());
+        //Zaynab
+        //Easter egg (Task 7): naming your adventurer 7800 gets a hidden welcome. Message only, no gameplay change.
+        if (playerName != null && playerName.trim().equals(EASTER_EGG_NAME)) {
+            message(EASTER_EGG_MESSAGE);
+        }
     }
+
+    /** Player name that unlocks the hidden welcome. */
+    static final String EASTER_EGG_NAME = "7800";
+
+    /** The hidden welcome shown to a player named {@link #EASTER_EGG_NAME}. */
+    static final String EASTER_EGG_MESSAGE = "A faint roar echoes from the tiger statue: "
+            + "\"Welcome home to 7800 York Road. Go Tigers!\"";
 
     private static ValidatedSetup validateSetup(FloorSource floorSource, Difficulty difficulty) {
         Objects.requireNonNull(difficulty, "difficulty");
