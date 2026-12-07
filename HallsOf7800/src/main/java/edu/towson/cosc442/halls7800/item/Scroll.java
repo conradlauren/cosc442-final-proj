@@ -52,9 +52,21 @@ public class Scroll extends Item {
      * @param kind the scroll kind
      * @param quantity stack size
      */
+    //Lauren
+    //Validates scroll kind and quantity before initializing the item hierarchy.
     public Scroll(Kind kind, int quantity) {
+        this(validateArguments(kind, quantity), kind, true);
+    }
+
+    private Scroll(int quantity, Kind kind, boolean validated) {
         super(quantity);
-        this.kind = Objects.requireNonNull(kind, "kind");
+        this.kind = kind;
+    }
+
+    private static int validateArguments(Kind kind, int quantity) {
+        int validQuantity = validateQuantity(quantity);
+        Objects.requireNonNull(kind, "kind");
+        return validQuantity;
     }
 
     /** @return the scroll kind */

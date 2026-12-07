@@ -12,6 +12,7 @@ import edu.towson.cosc442.halls7800.world.Direction;
 import edu.towson.cosc442.halls7800.world.Terrain;
 import edu.towson.cosc442.halls7800.engine.ThrowCommand;
 import edu.towson.cosc442.halls7800.engine.UseItemCommand;
+import edu.towson.cosc442.halls7800.entity.PlayerView;
 import edu.towson.cosc442.halls7800.entity.Player;
 import edu.towson.cosc442.halls7800.item.Inventory;
 import edu.towson.cosc442.halls7800.item.Item;
@@ -185,14 +186,14 @@ public class GameView extends BorderPane implements Screen {
             onShopKey(code);
             return;
         }
-        if (!session.player().perkChoices().isEmpty() && session.phase() == GamePhase.PLAYING) {
+        if (!session.playerView().perkChoices().isEmpty() && session.phase() == GamePhase.PLAYING) {
             int choice = switch (code) {
                 case DIGIT1, NUMPAD1 -> 0;
                 case DIGIT2, NUMPAD2 -> 1;
                 case DIGIT3, NUMPAD3 -> 2;
                 default -> -1;
             };
-            List<Perk> offered = session.player().perkChoices();
+            List<Perk> offered = session.playerView().perkChoices();
             if (choice >= 0 && choice < offered.size()) {
                 session.choosePerk(offered.get(choice));
             }
@@ -248,7 +249,7 @@ public class GameView extends BorderPane implements Screen {
             case J -> showJournal = !showJournal;
             case M -> audio.toggleMusic();
             case N -> audio.toggleSoundEffects();
-            case L -> lookCursor = session.player().position();
+            case L -> lookCursor = session.playerView().position();
             default -> {
                 submit(InputMapper.fromKey(code));
                 return;
@@ -303,7 +304,9 @@ public class GameView extends BorderPane implements Screen {
                 : "Music " + (audio.isMusicOn() ? "on" : "off") + " (M)   Sound " + (audio.isSoundOn() ? "on" : "off") + " (N)");
         FloorView floor = session.currentFloor();
         floorLabel.setText(floor.name() + "\nDepth " + floor.depth() + " of " + session.deepestDepth());
-        Player player = session.player();
+        //Lauren
+        //Builds the UI from an immutable player snapshot, keeping rendering outside session mutation.
+        PlayerView player = session.playerView();
         int nextLevel = Math.min(player.level() + 1, Experience.MAX_LEVEL);
         StringBuilder status = new StringBuilder(player.name())
                 .append("\nLevel   ").append(player.level())
@@ -323,7 +326,7 @@ public class GameView extends BorderPane implements Screen {
             status.append("\n* ").append(player.hunger().name().charAt(0))
                     .append(player.hunger().name().substring(1).toLowerCase());
         }
-        for (StatusEffect e : player.effects().active()) {
+        for (StatusEffect e : player.activeEffects()) {
             status.append("\n* ").append(e.type().displayName()).append(" (").append(e.remaining()).append(')');
         }
         List<Monster> seen = session.monsters().stream().filter(m -> floor.isVisible(m.position())).toList();
@@ -360,7 +363,7 @@ public class GameView extends BorderPane implements Screen {
         TileRenderer.clear(g, width, height);
         FloorView floor = session.currentFloor();
         TileRenderer.usePalette(Zone.forDepth(floor.depth()));
-        Position player = session.player().position();
+        Position player = session.playerView().position();
         int tile = (int) Math.max(MIN_TILE, Math.min(MAX_TILE, Math.floor(height / TILES_HIGH)));
         int cols = (int) Math.ceil(width / tile);
         int rows = (int) Math.ceil(height / tile);
@@ -430,7 +433,7 @@ public class GameView extends BorderPane implements Screen {
         }
         if (session.isShopOpen()) {
             drawShop(g, width, height);
-        } else if (!session.player().perkChoices().isEmpty() && session.phase() == GamePhase.PLAYING) {
+        } else if (!session.playerView().perkChoices().isEmpty() && session.phase() == GamePhase.PLAYING) {
             drawPerks(g, width, height);
         } else if (showJournal) {
             drawJournal(g, width, height);
@@ -447,7 +450,7 @@ public class GameView extends BorderPane implements Screen {
         List<String> lines = new ArrayList<>();
         if (!session.isTutorial()) {
             lines.add("Score " + ScoreCalculator.score(session) + "   (" + session.difficulty().title() + ")");
-            lines.add("Deepest depth " + session.deepestReached() + "   Level " + session.player().level()
+            lines.add("Deepest depth " + session.deepestReached() + "   Level " + session.playerView().level()
                     + "   Turns " + session.turn());
             lines.add("Monsters defeated " + stats.totalKills() + "   Bosses " + stats.bossesDefeated()
                     + "   Gold found " + stats.goldCollected());
@@ -474,16 +477,20 @@ public class GameView extends BorderPane implements Screen {
         g.setTextAlign(TextAlignment.LEFT);
     }
 
-    private String inventoryText(Player player) {
+    //Lauren
+    //Renders equipment markers from the read-only player snapshot.
+    private String inventoryText(PlayerView player) {
         StringBuilder text = new StringBuilder("Pack (").append(player.inventory().size()).append('/')
                 .append(player.inventory().capacity()).append(')');
         List<Item> items = player.inventory().items();
         for (int i = 0; i < items.size(); i++) {
             Item item = items.get(i);
             text.append('\n').append(Inventory.letterFor(i)).append(") ").append(session.describe(item));
-            if (item == player.weapon()) {
+            //Lauren
+            //Marks equipment by pack slot because Player exposes defensive equipment snapshots.
+            if (player.isWieldingAt(i)) {
                 text.append(" (wielded)");
-            } else if (item == player.wornArmor()) {
+            } else if (player.isWearingAt(i)) {
                 text.append(" (worn)");
             }
         }
@@ -520,7 +527,7 @@ public class GameView extends BorderPane implements Screen {
 
     private void drawPerks(GraphicsContext g, double width, double height) {
         List<String> lines = new ArrayList<>();
-        List<Perk> offered = session.player().perkChoices();
+        List<Perk> offered = session.playerView().perkChoices();
         for (int i = 0; i < offered.size(); i++) {
             lines.add((i + 1) + ")  " + offered.get(i).title() + " - " + offered.get(i).description());
         }
@@ -529,10 +536,10 @@ public class GameView extends BorderPane implements Screen {
 
     private void drawShop(GraphicsContext g, double width, double height) {
         List<String> lines = new ArrayList<>();
-        lines.add("Your gold: " + session.player().gold());
+        lines.add("Your gold: " + session.playerView().gold());
         lines.add("");
         if (shopSelling) {
-            List<Item> pack = session.player().inventory().items();
+            List<Item> pack = session.playerView().inventory().items();
             for (int i = 0; i < pack.size(); i++) {
                 Item item = pack.get(i);
                 lines.add(Inventory.letterFor(i) + ")  " + session.describe(item) + "   -> " + Shop.sellPrice(item) + " gold");

@@ -80,6 +80,16 @@ public class Companion extends Creature {
         return kills;
     }
 
+    //Lauren
+    //Creates a detached companion snapshot for session consumers that only need to inspect Doc.
+    public Companion snapshot() {
+        Companion copy = new Companion(position());
+        copy.syncLevel(level);
+        copy.takeDamage(copy.hp() - hp());
+        copy.kills = kills;
+        return copy;
+    }
+
     /** Records one monster defeated by Doc. */
     public void recordKill() {
         kills++;

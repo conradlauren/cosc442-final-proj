@@ -1,5 +1,7 @@
 package edu.towson.cosc442.halls7800.world;
 
+import java.util.List;
+
 /**
  * Read-only view of a dungeon floor. The user interface and renderers depend on this interface
  * so that they cannot change game state directly.
@@ -60,4 +62,16 @@ public interface FloorView {
      * @return {@code true} if the step is allowed
      */
     boolean canStep(Position from, Direction direction, boolean allowClosedDoors);
+
+    //Lauren
+    //Exposes floor geometry queries without granting access to terrain or exploration mutators.
+    boolean isPassable(Position p);
+
+    boolean blocksSight(Position p);
+
+    List<Room> rooms();
+
+    Room roomWithRole(Room.Role role);
+
+    List<Position> passablePositions();
 }

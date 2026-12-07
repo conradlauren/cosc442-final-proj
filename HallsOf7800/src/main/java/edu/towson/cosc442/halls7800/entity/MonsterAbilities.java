@@ -2,6 +2,7 @@ package edu.towson.cosc442.halls7800.entity;
 
 import edu.towson.cosc442.halls7800.combat.AttackResult;
 import edu.towson.cosc442.halls7800.engine.GameSession;
+import edu.towson.cosc442.halls7800.world.FloorView;
 import edu.towson.cosc442.halls7800.world.Position;
 
 /**
@@ -55,20 +56,23 @@ public final class MonsterAbilities {
         if (!monster.type().has(MonsterTrait.THIEF) || result.damage() <= 0 || monster.stolenGold() > 0) {
             return;
         }
-        Player player = session.player();
+        PlayerView player = session.playerView();
         int take = Math.min(player.gold(), 15 + session.depth() * 5);
         if (take <= 0) {
             return;
         }
-        player.spendGold(take);
+        session.spendPlayerGold(take);
         monster.setStolenGold(take);
         monster.frighten(THIEF_FLEE_TURNS);
         session.message(monster.subject() + " hijacks " + take + " of your gold and makes a run for it!");
     }
 
     private static void split(GameSession session, Monster parent) {
+        //Lauren
+        //Reads passability through the immutable floor view instead of exposing the live floor.
+        FloorView floor = session.currentFloor();
         for (Position p : parent.position().neighbors()) {
-            if (session.floor().isPassable(p) && !session.isOccupied(p)) {
+            if (floor.isPassable(p) && !session.isOccupied(p)) {
                 int half = parent.hp() / 2;
                 parent.takeDamage(half);
                 Monster child = new Monster(parent.type(), p, false);
@@ -76,7 +80,7 @@ public final class MonsterAbilities {
                 parent.incrementGeneration();
                 child.setGeneration(parent.generation());
                 child.alert();
-                child.setLastKnownPlayerPosition(session.player().position());
+                child.setLastKnownPlayerPosition(session.playerView().position());
                 session.addMonster(child);
                 session.messageIfVisible(parent.position(), parent.subject() + " splits in two! The leak is spreading.");
                 return;

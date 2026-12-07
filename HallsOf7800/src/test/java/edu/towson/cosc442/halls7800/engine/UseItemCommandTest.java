@@ -20,8 +20,9 @@ class UseItemCommandTest {
     @Test
     void drinkingAnUnknownPotionIdentifiesIt() {
         Potion potion = new Potion(Potion.Kind.HASTE, 1);
-        game.player().inventory().add(potion);
-        int slot = game.player().inventory().indexOf(potion);
+        //Lauren
+        //Adds the test potion through Player's controlled inventory API.
+        int slot = game.player().addItemToPack(potion);
         assertFalse(game.identification().isKnown(Potion.Kind.HASTE));
 
         CommandResult result = game.submit(new UseItemCommand(slot));

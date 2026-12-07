@@ -18,19 +18,34 @@ public class Inventory {
     private final int capacity;
     private final List<Item> items = new ArrayList<>();
 
+    private record ValidCapacity(int value) {
+    }
+
     /** Creates a pack with {@link #DEFAULT_CAPACITY} slots. */
+    //Lauren
+    //Uses the known-valid default capacity without entering a validating constructor.
     public Inventory() {
-        this(DEFAULT_CAPACITY);
+        this(new ValidCapacity(DEFAULT_CAPACITY));
     }
 
     /**
      * @param capacity number of slots (1 to 26)
      */
+    //Lauren
+    //Validates pack capacity before initializing an Inventory.
     public Inventory(int capacity) {
+        this(validateCapacity(capacity));
+    }
+
+    private Inventory(ValidCapacity capacity) {
+        this.capacity = capacity.value();
+    }
+
+    private static ValidCapacity validateCapacity(int capacity) {
         if (capacity < 1 || capacity > 26) {
             throw new IllegalArgumentException("capacity must be 1..26");
         }
-        this.capacity = capacity;
+        return new ValidCapacity(capacity);
     }
 
     /**

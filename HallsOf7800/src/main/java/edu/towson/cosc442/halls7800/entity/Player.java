@@ -4,6 +4,12 @@ import edu.towson.cosc442.halls7800.combat.AttackProfile;
 import edu.towson.cosc442.halls7800.engine.GameSession;
 import edu.towson.cosc442.halls7800.item.Armor;
 import edu.towson.cosc442.halls7800.item.Inventory;
+import edu.towson.cosc442.halls7800.item.InventoryView;
+import edu.towson.cosc442.halls7800.item.Identification;
+import edu.towson.cosc442.halls7800.item.Item;
+import edu.towson.cosc442.halls7800.item.EquippableItem;
+import edu.towson.cosc442.halls7800.item.QuestItem;
+import edu.towson.cosc442.halls7800.item.Wand;
 import edu.towson.cosc442.halls7800.item.Weapon;
 import edu.towson.cosc442.halls7800.progression.Experience;
 import edu.towson.cosc442.halls7800.progression.Perk;
@@ -154,50 +160,192 @@ public class Player extends Creature {
     // ----- equipment -----
 
     /** @return the pack */
-    public Inventory inventory() {
-        return inventory;
+    //Lauren
+    //Returns a read-only snapshot so callers cannot change the player's owned pack directly.
+    public InventoryView inventory() {
+        return new InventoryView(inventory);
     }
 
     /** @return the wielded weapon, or {@code null} */
+    //Lauren
+    //Returns a weapon copy so callers cannot mutate the player's equipped weapon.
     public Weapon weapon() {
-        return weapon;
+        return weapon == null ? null : (Weapon) weapon.copy();
     }
 
     /** @return the worn armor, or {@code null} */
+    //Lauren
+    //Returns an armor copy so callers cannot mutate the player's equipped armor.
     public Armor wornArmor() {
-        return armor;
+        return armor == null ? null : (Armor) armor.copy();
     }
 
-    /**
-     * Wields a weapon from the pack (or nothing). Curse checks are the caller's job.
-     *
-     * @param weapon a weapon in the pack, or {@code null} to fight unarmed
-     */
-    public void setWeapon(Weapon weapon) {
-        if (weapon != null && !inventory.contains(weapon)) {
-            throw new IllegalArgumentException("Weapon must be in the pack");
+    //Lauren
+    //Adds items through Player so callers cannot mutate the owned Inventory instance.
+    public boolean addItem(Item item) {
+        return addItemToPack(item) >= 0;
+    }
+
+    //Lauren
+    //Stores an item copy and returns its slot so callers cannot retain a mutable owned-item reference.
+    public int addItemToPack(Item item) {
+        if (!inventory.canAdd(item)) {
+            return -1;
         }
-        this.weapon = weapon;
-    }
-
-    /**
-     * Wears armor from the pack (or nothing). Curse checks are the caller's job.
-     *
-     * @param armor armor in the pack, or {@code null}
-     */
-    public void setWornArmor(Armor armor) {
-        if (armor != null && !inventory.contains(armor)) {
-            throw new IllegalArgumentException("Armor must be in the pack");
+        int stackSlot = -1;
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            if (inventory.get(slot).canStackWith(item)) {
+                stackSlot = slot;
+                break;
+            }
         }
-        this.armor = armor;
+        if (!inventory.add(item.copy())) {
+            return -1;
+        }
+        return stackSlot >= 0 ? stackSlot : inventory.size() - 1;
     }
 
-    /**
-     * @param item an item
-     * @return {@code true} if it is the wielded weapon or worn armor
-     */
-    public boolean isEquipped(Object item) {
+    //Lauren
+    //Removes items by slot through Player so equipment and pack state stay coordinated.
+    public Item removeItemAt(int slot, int count) {
+        Item item = inventory.get(slot);
+        if (item == null) {
+            throw new IllegalArgumentException("No item in pack slot " + slot);
+        }
+        return inventory.remove(item, count);
+    }
+
+    //Lauren
+    //Removes one item from a selected slot without exposing the mutable Inventory.
+    public Item removeOneItemAt(int slot) {
+        return removeItemAt(slot, 1);
+    }
+
+    //Lauren
+    //Equips only a weapon already owned in the requested pack slot.
+    public void equipWeaponAt(int slot) {
+        Item item = inventory.get(slot);
+        if (!(item instanceof Weapon ownedWeapon)) {
+            throw new IllegalArgumentException("Pack slot does not contain a weapon");
+        }
+        weapon = ownedWeapon;
+        weapon.reveal();
+    }
+
+    //Lauren
+    //Unequips the weapon through Player rather than accepting an external mutable reference.
+    public void unequipWeapon() {
+        weapon = null;
+    }
+
+    //Lauren
+    //Equips only armor already owned in the requested pack slot.
+    public void equipArmorAt(int slot) {
+        Item item = inventory.get(slot);
+        if (!(item instanceof Armor ownedArmor)) {
+            throw new IllegalArgumentException("Pack slot does not contain armor");
+        }
+        armor = ownedArmor;
+        armor.reveal();
+    }
+
+    //Lauren
+    //Unequips armor through Player rather than accepting an external mutable reference.
+    public void unequipArmor() {
+        armor = null;
+    }
+
+    public boolean isWieldingAt(int slot) {
+        return inventory.get(slot) == weapon;
+    }
+
+    public boolean isWearingAt(int slot) {
+        return inventory.get(slot) == armor;
+    }
+
+    public boolean isEquippedAt(int slot) {
+        Item item = inventory.get(slot);
         return item != null && (item == weapon || item == armor);
+    }
+
+    //Lauren
+    //Applies the Warden's reward to owned equipment and returns a safe display copy.
+    public Weapon improveWieldedWeapon() {
+        if (weapon == null) {
+            return null;
+        }
+        weapon.addUpgrade(1);
+        weapon.removeCurse();
+        weapon.reveal();
+        return (Weapon) weapon.copy();
+    }
+
+    //Lauren
+    //Improves equipped gear internally so a command never mutates an exposed equipment reference.
+    public EquippableItem refactorEquipment() {
+        EquippableItem target = weapon != null ? weapon : armor;
+        if (target == null) {
+            return null;
+        }
+        boolean wasCursed = target.isCursed();
+        target.addUpgrade(1);
+        if (wasCursed) {
+            target.removeCurse();
+        }
+        target.reveal();
+        return (EquippableItem) target.copy();
+    }
+
+    //Lauren
+    //Lifts curses through Player so inventory equipment is updated without mutable item access.
+    public int liftInventoryCurses() {
+        int fixed = 0;
+        for (EquippableItem item : inventory.ofType(EquippableItem.class)) {
+            if (item.isCursed()) {
+                item.removeCurse();
+                item.reveal();
+                fixed++;
+            }
+        }
+        return fixed;
+    }
+
+    //Lauren
+    //Removes matching quest-item stacks internally without exposing inventory mutation.
+    public void removeQuestItems(QuestItem.Kind kind) {
+        for (Item item : new ArrayList<>(inventory.items())) {
+            if (item instanceof QuestItem questItem && questItem.kind() == kind) {
+                inventory.remove(item, item.quantity());
+            }
+        }
+    }
+
+    //Lauren
+    //Identifies an owned item by slot without exposing a mutable item reference.
+    public void identifyItemAt(int slot, Identification identification) {
+        Item item = inventory.get(slot);
+        if (item == null) {
+            throw new IllegalArgumentException("No item in pack slot " + slot);
+        }
+        identification.identify(item);
+    }
+
+    //Lauren
+    //Advances recharge on owned wands without exposing mutable inventory items to callers.
+    public void tickWandRecharges() {
+        for (Wand wand : inventory.ofType(Wand.class)) {
+            wand.tickRecharge();
+        }
+    }
+
+    //Lauren
+    //Uses a charge on the wand held in the specified pack slot.
+    public boolean useWandChargeAt(int slot) {
+        Item item = inventory.get(slot);
+        if (!(item instanceof Wand wand)) {
+            throw new IllegalArgumentException("Pack slot does not contain a wand");
+        }
+        return wand.useCharge();
     }
 
     // ----- gold -----

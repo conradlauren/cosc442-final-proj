@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * The set of status effects currently on one creature.
@@ -27,7 +28,39 @@ public class EffectManager {
         CANCELED
     }
 
-    private final Map<EffectType, StatusEffect> active = new EnumMap<>(EffectType.class);
+    private final Map<EffectType, StatusEffect> active;
+
+    /** Creates an empty effect manager. */
+    //Lauren
+    //Initializes empty state through the no-validation map constructor.
+    public EffectManager() {
+        this(new EnumMap<>(EffectType.class));
+    }
+
+    private EffectManager(Map<EffectType, StatusEffect> active) {
+        this.active = active;
+    }
+
+    /**
+     * Creates a defensive snapshot of another effect manager.
+     *
+     * @param other the effect manager to copy
+     */
+    //Lauren
+    //Validates and copies the source before constructing an EffectManager snapshot.
+    public EffectManager(EffectManager other) {
+        this(copyActiveEffects(other));
+    }
+
+    private static Map<EffectType, StatusEffect> copyActiveEffects(EffectManager other) {
+        Objects.requireNonNull(other, "other");
+        Map<EffectType, StatusEffect> copy = new EnumMap<>(EffectType.class);
+        for (StatusEffect effect : other.active.values()) {
+            copy.put(effect.type(), new StatusEffect(effect.type(),
+                    effect.remaining(), effect.magnitude()));
+        }
+        return copy;
+    }
 
     /**
      * Applies an effect, combining it with any existing effect of the same type according to the

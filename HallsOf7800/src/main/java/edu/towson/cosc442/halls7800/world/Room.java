@@ -40,6 +40,9 @@ public class Room {
     private final Set<Integer> connections = new TreeSet<>();
     private int openings;
 
+    private record ValidatedDimensions(int id, int x, int y, int width, int height) {
+    }
+
     /**
      * @param id index of the room on its floor
      * @param x left interior column
@@ -47,15 +50,25 @@ public class Room {
      * @param width interior width (at least 1)
      * @param height interior height (at least 1)
      */
+    //Lauren
+    //Validates room dimensions before initializing room state.
     public Room(int id, int x, int y, int width, int height) {
+        this(validateDimensions(id, x, y, width, height));
+    }
+
+    private Room(ValidatedDimensions dimensions) {
+        this.id = dimensions.id();
+        this.x = dimensions.x();
+        this.y = dimensions.y();
+        this.width = dimensions.width();
+        this.height = dimensions.height();
+    }
+
+    private static ValidatedDimensions validateDimensions(int id, int x, int y, int width, int height) {
         if (width < 1 || height < 1) {
             throw new IllegalArgumentException("Room must be at least 1x1");
         }
-        this.id = id;
-        this.x = x;
-        this.y = y;
-        this.width = width;
-        this.height = height;
+        return new ValidatedDimensions(id, x, y, width, height);
     }
 
     /** @return index of the room on its floor */
@@ -242,6 +255,18 @@ public class Room {
     /** @return ids of rooms this room was connected to by a corridor */
     public Set<Integer> connections() {
         return Collections.unmodifiableSet(connections);
+    }
+
+    //Lauren
+    //Creates a detached room copy so floor snapshots cannot expose mutable room state.
+    public Room copy() {
+        Room copy = new Room(id, x, y, width, height);
+        copy.role = role;
+        copy.type = type;
+        copy.doorways.addAll(doorways);
+        copy.connections.addAll(connections);
+        copy.openings = openings;
+        return copy;
     }
 
     /**

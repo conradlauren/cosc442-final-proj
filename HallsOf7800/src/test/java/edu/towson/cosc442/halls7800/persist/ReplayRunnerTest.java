@@ -26,7 +26,9 @@ class ReplayRunnerTest {
         GameSession restored = ReplayRunner.replay(saved);
 
         assertEquals(original.turn(), restored.turn());
-        assertEquals(original.player().position(), restored.player().position());
+        //Lauren
+        //Confirms replay equivalence through the public read-only player view.
+        assertEquals(original.playerView().position(), restored.playerView().position());
         assertEquals(original.render(), restored.render());
     }
 }

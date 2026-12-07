@@ -48,19 +48,19 @@ public record UseItemCommand(int slot) implements Command {
             return CommandResult.rejected("You don't have that item.");
         }
         if (item instanceof Weapon weapon) {
-            return toggleWeapon(session, player, weapon);
+            return toggleWeapon(session, player, weapon, slot);
         }
         if (item instanceof Armor armor) {
-            return toggleArmor(session, player, armor);
+            return toggleArmor(session, player, armor, slot);
         }
         if (item instanceof Potion potion) {
-            return drink(session, player, potion);
+            return drink(session, player, potion, slot);
         }
         if (item instanceof Scroll scroll) {
-            return read(session, player, scroll);
+            return read(session, player, scroll, slot);
         }
         if (item instanceof Food food) {
-            return eat(session, player, food);
+            return eat(session, player, food, slot);
         }
         if (item instanceof QuestItem quest && quest.kind() == QuestItem.Kind.DIPLOMA) {
             if (session.depth() == GameRules.HUB_DEPTH) {
@@ -71,7 +71,7 @@ public record UseItemCommand(int slot) implements Command {
                     + "and you stand once more in the Atrium.");
         }
         if (item instanceof Wand wand) {
-            return WandZapper.zap(session, wand);
+            return WandZapper.zap(session, wand, slot);
         }
         if (item instanceof KeyItem) {
             return CommandResult.rejected("Walk into the locked door to use the key.");
@@ -81,32 +81,36 @@ public record UseItemCommand(int slot) implements Command {
 
     // ----- equipment -----
 
-    private static CommandResult toggleWeapon(GameSession session, Player player, Weapon weapon) {
+    private static CommandResult toggleWeapon(GameSession session, Player player, Weapon weapon, int slot) {
         Weapon current = player.weapon();
         if (current != null && current.isCursed()) {
             return CommandResult.rejected("Your " + current.name(session.identification())
                     + " is cursed and welded to your hand!");
         }
-        if (current == weapon) {
-            player.setWeapon(null);
+        if (player.isWieldingAt(slot)) {
+            player.unequipWeapon();
             return CommandResult.acted(player.actionCost(), "You put away your " + name(session, weapon) + ".");
         }
-        player.setWeapon(weapon);
+        //Lauren
+        //Equips the weapon by pack slot so Player retains ownership of its mutable item.
+        player.equipWeaponAt(slot);
         return CommandResult.acted(player.actionCost(), equipMessage(session, weapon, "wield"));
     }
 
-    private static CommandResult toggleArmor(GameSession session, Player player, Armor armor) {
+    private static CommandResult toggleArmor(GameSession session, Player player, Armor armor, int slot) {
         Armor current = player.wornArmor();
         if (current != null && current.isCursed()) {
             return CommandResult.rejected("Your " + current.name(session.identification())
                     + " is cursed and won't come off!");
         }
         int cost = player.actionCost() * 2;
-        if (current == armor) {
-            player.setWornArmor(null);
+        if (player.isWearingAt(slot)) {
+            player.unequipArmor();
             return CommandResult.acted(cost, "You take off your " + name(session, armor) + ".");
         }
-        player.setWornArmor(armor);
+        //Lauren
+        //Equips armor by pack slot so Player retains ownership of its mutable item.
+        player.equipArmorAt(slot);
         return CommandResult.acted(cost, equipMessage(session, armor, "put on"));
     }
 
@@ -126,16 +130,20 @@ public record UseItemCommand(int slot) implements Command {
 
     // ----- potions -----
 
-    private static CommandResult drink(GameSession session, Player player, Potion potion) {
+    private static CommandResult drink(GameSession session, Player player, Potion potion, int slot) {
         Potion.Kind kind = potion.kind();
-        player.inventory().removeOne(potion);
+        //Lauren
+        //Consumes the potion by slot without exposing the owned inventory item.
+        player.removeOneItemAt(slot);
         session.stats().recordPotion();
         session.signal(GameEvent.Type.POTION_DRUNK, player.position());
         boolean newlyKnown = session.identification().learn(kind);
         String effect = switch (kind) {
             case HEALING -> {
                 player.heal(Math.max(10, player.maxHp() / 2));
-                player.effects().remove(EffectType.POISONED);
+                //Lauren
+                //Removes poison through Creature while effect snapshots remain defensive.
+                player.removeEffect(EffectType.POISONED);
                 yield "You feel much better.";
             }
             case VITALITY -> {
@@ -152,7 +160,9 @@ public record UseItemCommand(int slot) implements Command {
                 yield "A shimmering barrier surrounds you.";
             }
             case CLEANSING -> {
-                int cured = player.effects().cureHarmful();
+                //Lauren
+                //Cures harmful effects through Creature while effect snapshots remain defensive.
+                int cured = player.cureHarmfulEffects();
                 yield cured > 0 ? "A cool wave washes your afflictions away." : "You feel refreshed.";
             }
             case REGENERATION -> {
@@ -183,12 +193,14 @@ public record UseItemCommand(int slot) implements Command {
 
     // ----- scrolls -----
 
-    private static CommandResult read(GameSession session, Player player, Scroll scroll) {
+    private static CommandResult read(GameSession session, Player player, Scroll scroll, int slot) {
         if (player.effects().has(EffectType.BLINDED)) {
             return CommandResult.rejected("You can't read while blind.");
         }
         Scroll.Kind kind = scroll.kind();
-        player.inventory().removeOne(scroll);
+        //Lauren
+        //Consumes the scroll by slot without exposing the owned inventory item.
+        player.removeOneItemAt(slot);
         session.stats().recordScroll();
         session.signal(GameEvent.Type.SCROLL_READ, player.position());
         boolean newlyKnown = session.identification().learn(kind);
@@ -209,16 +221,21 @@ public record UseItemCommand(int slot) implements Command {
 
     private static String introspect(GameSession session, Player player) {
         Identification id = session.identification();
-        for (Item item : player.inventory().items()) {
-            if (!id.isIdentified(item)) {
-                id.identify(item);
-                return "You study your belongings. That is " + session.describe(item) + ".";
+        List<Item> items = player.inventory().items();
+        for (int slot = 0; slot < items.size(); slot++) {
+            if (!id.isIdentified(items.get(slot))) {
+                //Zaynab
+                //Identifies the real item in the pack by slot, not the copy returned by inventory().
+                player.identifyItemAt(slot, id);
+                return "You study your belongings. That is " + session.describe(player.inventory().get(slot)) + ".";
             }
         }
         return "You study your belongings but learn nothing new.";
     }
 
     private static String refactor(GameSession session, Player player) {
+        //Lauren
+        //Applies the scroll's equipment changes inside Player and formats its returned snapshot.
         EquippableItem target = player.weapon();
         if (target == null) {
             target = player.wornArmor();
@@ -227,24 +244,15 @@ public record UseItemCommand(int slot) implements Command {
             return "The scroll glows, but finds nothing to improve.";
         }
         boolean wasCursed = target.isCursed();
-        target.addUpgrade(1);
-        if (wasCursed) {
-            target.removeCurse();
-        }
-        target.reveal();
+        target = player.refactorEquipment();
         return "Your " + target.name(session.identification()) + " glows as its structure improves."
                 + (wasCursed ? " The curse is lifted." : "");
     }
 
     private static String debug(Player player) {
-        int fixed = 0;
-        for (EquippableItem item : player.inventory().ofType(EquippableItem.class)) {
-            if (item.isCursed()) {
-                item.removeCurse();
-                item.reveal();
-                fixed++;
-            }
-        }
+        //Lauren
+        //Lifts inventory curses inside Player rather than mutating copied inventory items.
+        int fixed = player.liftInventoryCurses();
         return fixed > 0 ? "You feel as if someone is watching over you. The curses are lifted."
                 : "You feel strangely confident that nothing you carry is broken.";
     }
@@ -280,10 +288,12 @@ public record UseItemCommand(int slot) implements Command {
 
     // ----- food -----
 
-    private static CommandResult eat(GameSession session, Player player, Food food) {
+    private static CommandResult eat(GameSession session, Player player, Food food, int slot) {
         Food.Kind kind = food.kind();
         String name = food.name(session.identification());
-        player.inventory().removeOne(food);
+        //Lauren
+        //Consumes the food by slot without exposing the owned inventory item.
+        player.removeOneItemAt(slot);
         player.eat(kind.satiety());
         session.signal(GameEvent.Type.FOOD_EATEN, player.position());
         player.heal(kind.healing());

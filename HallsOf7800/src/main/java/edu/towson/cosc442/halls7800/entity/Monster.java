@@ -39,14 +39,24 @@ public class Monster extends Creature {
      * @param position starting position
      * @param asleep whether it starts asleep
      */
+    //Lauren
+    //Validates the monster kind before evaluating fields used by Creature's constructor.
     public Monster(MonsterType type, Position position, boolean asleep) {
+        this(validateType(type), position, asleep, true);
+    }
+
+    private Monster(MonsterType type, Position position, boolean asleep, boolean validated) {
         super(type.displayName(), position, type.maxHp());
-        this.type = Objects.requireNonNull(type, "type");
+        this.type = type;
         setBaseAccuracy(type.accuracy());
         setBaseEvasion(type.evasion());
         setBaseArmor(type.armor());
         setBaseActionCost(type.actionCost());
         this.state = asleep || type.has(MonsterTrait.AMBUSH) ? State.SLEEPING : State.WANDERING;
+    }
+
+    private static MonsterType validateType(MonsterType type) {
+        return Objects.requireNonNull(type, "type");
     }
 
     /** @return the kind of monster */

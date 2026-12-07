@@ -22,7 +22,7 @@ public final class ResidentPlacer {
     }
 
     /**
-     * Puts the Atrium's residents in their rooms. Positions match {@link FixedLayouts#ATRIUM}.
+     * Puts the Atrium's residents in their rooms. Positions match {@link FixedLayouts#atrium()}.
      *
      * @param contents the Atrium's contents
      */

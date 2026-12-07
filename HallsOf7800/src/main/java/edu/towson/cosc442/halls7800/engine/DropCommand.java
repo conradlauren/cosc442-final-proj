@@ -24,20 +24,22 @@ public record DropCommand(int slot) implements Command {
         if (item == null) {
             return CommandResult.rejected("You don't have that item.");
         }
-        if (player.isEquipped(item)) {
+        if (player.isEquippedAt(slot)) {
             if (item instanceof EquippableItem e && e.isCursed()) {
                 return CommandResult.rejected("The cursed " + session.describe(item).replaceFirst("^an? ", "")
                         + " won't come off!");
             }
-            if (item == player.weapon()) {
-                player.setWeapon(null);
+            if (player.isWieldingAt(slot)) {
+                player.unequipWeapon();
             } else {
-                player.setWornArmor(null);
+                player.unequipArmor();
             }
         }
         String description = session.describe(item);
-        player.inventory().remove(item, item.quantity());
-        session.placeItem(player.position(), item);
+        //Lauren
+        //Removes the owned stack through Player before placing it on the floor.
+        Item dropped = player.removeItemAt(slot, item.quantity());
+        session.placeItem(player.position(), dropped);
         return CommandResult.acted(player.actionCost(), "You drop " + description + ".");
     }
 }

@@ -16,13 +16,27 @@ public class StatusEffect {
      * @param remaining turns left (at least 1)
      * @param magnitude strength, meaning depends on the type (damage per turn, shield points, ...)
      */
+    //Lauren
+    //Validates StatusEffect constructor inputs before initializing an instance.
     public StatusEffect(EffectType type, int remaining, int magnitude) {
-        this.type = Objects.requireNonNull(type, "type");
+        this(validateType(type), validateDuration(remaining), magnitude, true);
+    }
+
+    private StatusEffect(EffectType type, int remaining, int magnitude, boolean validated) {
+        this.type = type;
+        this.remaining = Math.min(remaining, EffectType.MAX_DURATION);
+        this.magnitude = magnitude;
+    }
+
+    private static EffectType validateType(EffectType type) {
+        return Objects.requireNonNull(type, "type");
+    }
+
+    private static int validateDuration(int remaining) {
         if (remaining < 1) {
             throw new IllegalArgumentException("duration must be at least 1");
         }
-        this.remaining = Math.min(remaining, EffectType.MAX_DURATION);
-        this.magnitude = magnitude;
+        return remaining;
     }
 
     /** @return the effect type */

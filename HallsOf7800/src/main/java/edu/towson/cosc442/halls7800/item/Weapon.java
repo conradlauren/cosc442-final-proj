@@ -91,9 +91,19 @@ public class Weapon extends EquippableItem {
      * @param upgrade upgrade level (negative = cursed)
      * @param known whether the upgrade level is known
      */
+    //Lauren
+    //Validates weapon kind before initializing the inherited equipment state.
     public Weapon(Kind kind, int upgrade, boolean known) {
+        this(validateKind(kind), upgrade, known, true);
+    }
+
+    private Weapon(Kind kind, int upgrade, boolean known, boolean validated) {
         super(upgrade, known);
-        this.kind = Objects.requireNonNull(kind, "kind");
+        this.kind = kind;
+    }
+
+    private static Kind validateKind(Kind kind) {
+        return Objects.requireNonNull(kind, "kind");
     }
 
     /** @return the weapon kind */

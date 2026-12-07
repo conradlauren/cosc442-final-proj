@@ -99,12 +99,16 @@ public class Shop {
         if (player.gold() < price) {
             return "\"That's " + price + " gold. Come back when the purse is heavier.\"";
         }
+        //Lauren
+        //Add the item before charging or removing stock so a full pack cannot lose the purchase.
+        //Lauren
+        //Adds purchases through Player so the mutable Inventory is never handed to the shop.
+        if (!player.addItem(item)) {
+            return "\"Your pack's full. Even I can't fit more in there.\"";
+        }
         player.spendGold(price);
         stock.remove(index);
         id.identify(item);
-        if (!player.inventory().add(item)) {
-            return "\"Your pack's full. Even I can't fit more in there.\"";
-        }
         return "You buy " + item.describe(id) + " for " + price + " gold.";
     }
 
@@ -116,11 +120,12 @@ public class Shop {
      * @param id identification state
      * @return a message describing what happened
      */
-    public String sell(Item item, Player player, Identification id) {
-        if (!player.inventory().contains(item)) {
+    public String sell(int slot, Player player, Identification id) {
+        Item item = player.inventory().get(slot);
+        if (item == null) {
             return "\"You don't seem to have that.\"";
         }
-        if (player.isEquipped(item)) {
+        if (player.isEquippedAt(slot)) {
             return "\"Take it off first, friend.\"";
         }
         int price = sellPrice(item);
@@ -128,7 +133,9 @@ public class Shop {
             return "\"I couldn't put a price on that.\"";
         }
         String description = item.describe(id);
-        player.inventory().remove(item, item.quantity());
+        //Lauren
+        //Removes the sold stack through Player so the shop cannot mutate the player's Inventory.
+        item = player.removeItemAt(slot, item.quantity());
         player.addGold(price);
         stock.add(item);
         return "You sell " + description + " for " + price + " gold.";

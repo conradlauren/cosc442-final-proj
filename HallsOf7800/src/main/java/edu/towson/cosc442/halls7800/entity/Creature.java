@@ -7,6 +7,8 @@ import edu.towson.cosc442.halls7800.effect.EffectType;
 import edu.towson.cosc442.halls7800.engine.Actor;
 import edu.towson.cosc442.halls7800.engine.GameRules;
 import edu.towson.cosc442.halls7800.world.Position;
+import edu.towson.cosc442.halls7800.world.Terrain;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -27,19 +29,34 @@ public abstract class Creature extends Actor {
     private int baseActionCost = GameRules.NORMAL_ACTION_COST;
     private final EffectManager effects = new EffectManager();
 
+    private record ValidatedArguments(String name, Position position, int maxHp) {
+    }
+
     /**
      * @param name display name (lower case for monsters, e.g. "giant rat")
      * @param position starting position
      * @param maxHp maximum (and starting) hit points
      */
+    //Lauren
+    //Validates creature state before initializing any Creature fields.
     protected Creature(String name, Position position, int maxHp) {
-        this.name = Objects.requireNonNull(name, "name");
-        this.position = Objects.requireNonNull(position, "position");
+        this(validateArguments(name, position, maxHp));
+    }
+
+    private Creature(ValidatedArguments arguments) {
+        this.name = arguments.name();
+        this.position = arguments.position();
+        this.maxHp = arguments.maxHp();
+        this.hp = arguments.maxHp();
+    }
+
+    private static ValidatedArguments validateArguments(String name, Position position, int maxHp) {
+        Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(position, "position");
         if (maxHp < 1) {
             throw new IllegalArgumentException("maxHp must be positive");
         }
-        this.maxHp = maxHp;
-        this.hp = maxHp;
+        return new ValidatedArguments(name, position, maxHp);
     }
 
     /** @return display name */
@@ -199,9 +216,11 @@ public abstract class Creature extends Actor {
 
     // ----- effects -----
 
-    /** @return this creature's status effects */
+    /** @return a defensive snapshot of this creature's status effects */
     public EffectManager effects() {
-        return effects;
+        //Lauren
+        //Returns a snapshot so external callers cannot mutate the creature's owned effect state.
+        return new EffectManager(effects);
     }
 
     /**
@@ -219,6 +238,34 @@ public abstract class Creature extends Actor {
             return EffectManager.Outcome.RESISTED;
         }
         return effects.apply(type, duration, magnitude);
+    }
+
+    /** Runs this creature's owned effects for one turn. */
+    public List<String> tickEffects(Terrain standingOn) {
+        //Lauren
+        //Keeps effect ticking on the owning Creature while effects() remains a defensive snapshot.
+        return effects.tick(this, standingOn);
+    }
+
+    /** Removes an effect from this creature and reports whether it was active. */
+    public boolean removeEffect(EffectType type) {
+        //Lauren
+        //Routes effect removal through Creature without exposing mutable effect state.
+        return effects.remove(type);
+    }
+
+    /** Removes every harmful effect from this creature. */
+    public int cureHarmfulEffects() {
+        //Lauren
+        //Routes harmful-effect curing through Creature without exposing mutable effect state.
+        return effects.cureHarmful();
+    }
+
+    /** Lets this creature's shield absorb damage. */
+    public int absorbEffectDamage(int damage) {
+        //Lauren
+        //Keeps shield absorption on the owned EffectManager instead of returning mutable state.
+        return effects.absorb(damage);
     }
 
     // ----- message grammar -----

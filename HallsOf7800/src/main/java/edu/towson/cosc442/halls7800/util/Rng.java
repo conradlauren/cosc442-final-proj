@@ -80,7 +80,9 @@ public interface Rng {
      */
     default <T> void shuffle(List<T> items) {
         for (int i = items.size() - 1; i > 0; i--) {
-            int j = nextInt(i);
+            //Zaynab
+            //Fisher-Yates needs j in [0, i], so an element can also stay where it is.
+            int j = nextInt(i + 1);
             T tmp = items.get(i);
             items.set(i, items.get(j));
             items.set(j, tmp);

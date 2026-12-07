@@ -1,13 +1,12 @@
 package edu.towson.cosc442.halls7800.entity;
 
-import edu.towson.cosc442.halls7800.combat.Combat;
 import edu.towson.cosc442.halls7800.effect.EffectType;
 import edu.towson.cosc442.halls7800.engine.GameEvent;
 import edu.towson.cosc442.halls7800.engine.GameSession;
 import edu.towson.cosc442.halls7800.util.RandomStream;
 import edu.towson.cosc442.halls7800.util.Rng;
 import edu.towson.cosc442.halls7800.world.Direction;
-import edu.towson.cosc442.halls7800.world.Floor;
+import edu.towson.cosc442.halls7800.world.FloorView;
 import edu.towson.cosc442.halls7800.world.LineOfSight;
 import edu.towson.cosc442.halls7800.world.Pathfinder;
 import edu.towson.cosc442.halls7800.world.Position;
@@ -63,9 +62,13 @@ public final class MonsterAi {
     public static int takeTurn(Monster monster, GameSession session) {
         int cost = monster.actionCost();
         Rng rng = session.rng(RandomStream.AI);
-        Floor floor = session.floor();
+        //Lauren
+        //Uses a read-only floor snapshot for monster terrain decisions.
+        FloorView floor = session.currentFloor();
 
-        session.reportEffects(monster, monster.effects().tick(monster, floor.terrainAt(monster.position())));
+        //Lauren
+        //Ticks monster effects through Creature without exposing mutable effect state.
+        session.reportEffects(monster, monster.tickEffects(floor.terrainAt(monster.position())));
         if (!monster.isAlive()) {
             session.killMonster(monster, null);
             return cost;
@@ -84,7 +87,7 @@ public final class MonsterAi {
             return cost;
         }
 
-        Player player = session.player();
+        PlayerView player = session.playerView();
         boolean seesPlayer = canSee(monster, player, floor);
         switch (monster.state()) {
             case SLEEPING -> {
@@ -145,13 +148,13 @@ public final class MonsterAi {
      * @param floor the floor
      * @return {@code true} if the player is visible to the monster
      */
-    public static boolean canSee(Monster monster, Player player, Floor floor) {
+    public static boolean canSee(Monster monster, PlayerView player, FloorView floor) {
         Position from = monster.position();
         Position to = player.position();
         return from.distanceTo(to) <= PERCEPTION_RANGE && LineOfSight.isClear(floor, from, to);
     }
 
-    private static boolean wakes(Monster monster, Player player, Rng rng) {
+    private static boolean wakes(Monster monster, PlayerView player, Rng rng) {
         int distance = monster.position().distanceTo(player.position());
         if (monster.isBoss()) {
             return true;
@@ -167,23 +170,23 @@ public final class MonsterAi {
     }
 
     private static void hunt(Monster monster, GameSession session, Rng rng, boolean seesPlayer) {
-        Floor floor = session.floor();
-        Player player = session.player();
+        FloorView floor = session.currentFloor();
+        PlayerView player = session.playerView();
         Position here = monster.position();
         int distance = here.distanceTo(player.position());
 
         if (seesPlayer && distance == 1 && canStrike(floor, here, player.position())) {
-            Combat.attack(session, monster, player, false);
+            session.attackPlayer(monster, false);
             return;
         }
         Companion doc = session.companion();
         if (doc != null && here.isAdjacentTo(doc.position()) && canStrike(floor, here, doc.position())) {
-            Combat.attack(session, monster, doc, false);
+            session.attackCompanion(monster, false);
             return;
         }
         if (seesPlayer && monster.type().has(MonsterTrait.RANGED) && distance > 1
                 && distance <= monster.type().range()) {
-            Combat.attack(session, monster, player, true);
+            session.attackPlayer(monster, true);
             return;
         }
         if (randomlyStumbles(monster, rng)) {
@@ -210,7 +213,7 @@ public final class MonsterAi {
         }
         Position target = monster.wanderTarget();
         if (target == null || target.equals(monster.position())) {
-            target = pickWanderTarget(session.floor(), rng);
+            target = pickWanderTarget(session.currentFloor(), rng);
             monster.setWanderTarget(target);
         }
         if (target != null && !stepToward(monster, session, target)) {
@@ -218,7 +221,7 @@ public final class MonsterAi {
         }
     }
 
-    private static Position pickWanderTarget(Floor floor, Rng rng) {
+    private static Position pickWanderTarget(FloorView floor, Rng rng) {
         List<Room> rooms = floor.rooms();
         if (!rooms.isEmpty()) {
             Room room = rng.pick(rooms);
@@ -236,9 +239,9 @@ public final class MonsterAi {
 
     /** Moves to the neighboring tile that is farthest (by walking distance) from the player. */
     private static void flee(Monster monster, GameSession session, Rng rng) {
-        Floor floor = session.floor();
+        FloorView floor = session.currentFloor();
         Position here = monster.position();
-        Position playerPos = session.player().position();
+        Position playerPos = session.playerView().position();
         int[][] dist = Pathfinder.distanceMap(floor, playerPos, 20, !monster.type().has(MonsterTrait.NO_DOORS));
         int current = dist[here.y()][here.x()];
         Direction best = null;
@@ -257,7 +260,7 @@ public final class MonsterAi {
         if (best != null) {
             session.moveCreature(monster, here.step(best));
         } else if (here.isAdjacentTo(playerPos) && canStrike(floor, here, playerPos)) {
-            Combat.attack(session, monster, session.player(), false);
+            session.attackPlayer(monster, false);
         }
     }
 
@@ -267,7 +270,7 @@ public final class MonsterAi {
     }
 
     private static void stepRandomly(Monster monster, GameSession session, Rng rng) {
-        Floor floor = session.floor();
+        FloorView floor = session.currentFloor();
         List<Direction> options = new ArrayList<>();
         for (Direction d : Direction.values()) {
             Position next = monster.position().step(d);
@@ -286,7 +289,7 @@ public final class MonsterAi {
      * @return {@code false} if no step was possible
      */
     private static boolean stepToward(Monster monster, GameSession session, Position target) {
-        Floor floor = session.floor();
+        FloorView floor = session.currentFloor();
         boolean opensDoors = !monster.type().has(MonsterTrait.NO_DOORS);
         Position here = monster.position();
         List<Position> path = Pathfinder.findPath(floor, here, target, opensDoors,
@@ -299,7 +302,9 @@ public final class MonsterAi {
             return false;
         }
         if (floor.terrainAt(next) == Terrain.DOOR_CLOSED) {
-            floor.setTerrain(next, Terrain.DOOR_OPEN);
+            //Lauren
+            //Opens doors through a validated session operation rather than mutating a floor view.
+            session.openDoor(next);
             session.messageIfVisible(next, "A door swings open.");
             return true;
         }
@@ -307,7 +312,7 @@ public final class MonsterAi {
         return true;
     }
 
-    private static boolean canStrike(Floor floor, Position from, Position to) {
+    private static boolean canStrike(FloorView floor, Position from, Position to) {
         return Direction.toward(from, to).map(d -> floor.canStep(from, d, false)).orElse(false);
     }
 }

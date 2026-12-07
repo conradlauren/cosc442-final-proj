@@ -49,7 +49,7 @@ public class AchievementTracker {
             return false;
         }
         session.message("Achievement unlocked: " + achievement.title() + "!");
-        session.signal(GameEvent.Type.ACHIEVEMENT, session.player().position());
+        session.signal(GameEvent.Type.ACHIEVEMENT, session.playerView().position());
         return true;
     }
 
@@ -82,10 +82,10 @@ public class AchievementTracker {
         if (kills.containsKey(MonsterType.ZERO_DAY_WYRM)) {
             unlock(session, Achievement.PATCH_TUESDAY);
         }
-        if (session.player().gold() >= TUITION_GOLD) {
+        if (session.playerView().gold() >= TUITION_GOLD) {
             unlock(session, Achievement.TUITION_PAID);
         }
-        if (stats.trapsTriggered() >= EDGE_CASE_TRAPS && session.player().isAlive()) {
+        if (stats.trapsTriggered() >= EDGE_CASE_TRAPS && session.playerView().isAlive()) {
             unlock(session, Achievement.EDGE_CASES);
         }
         if (session.companion() != null && session.companion().kills() >= TIGER_PRIDE_KILLS) {
