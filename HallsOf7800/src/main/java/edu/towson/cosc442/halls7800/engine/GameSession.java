@@ -23,7 +23,6 @@ import edu.towson.cosc442.halls7800.item.Gold;
 import edu.towson.cosc442.halls7800.item.Identification;
 import edu.towson.cosc442.halls7800.item.Item;
 import edu.towson.cosc442.halls7800.item.ItemGenerator;
-import edu.towson.cosc442.halls7800.item.Wand;
 import edu.towson.cosc442.halls7800.item.Weapon;
 import edu.towson.cosc442.halls7800.util.RandomStream;
 import edu.towson.cosc442.halls7800.util.Rng;

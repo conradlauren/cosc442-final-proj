@@ -94,8 +94,10 @@ public final class Combat {
         StringBuilder text = new StringBuilder();
         if (!result.hit()) {
             if (ranged) {
+                //Lauren
+                //Conjugates "miss" for the attacker so a player's ranged miss reads "but miss".
                 text.append(attacker.subject()).append(' ').append(attacker.verb(profile.verb())).append(' ')
-                        .append(defender.object()).append(", but misses.");
+                        .append(defender.object()).append(", but ").append(attacker.verb("miss")).append('.');
             } else {
                 text.append(attacker.subject()).append(' ').append(attacker.verb("miss")).append(' ')
                         .append(defender.object()).append('.');
