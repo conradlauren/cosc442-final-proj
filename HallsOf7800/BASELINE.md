@@ -219,18 +219,18 @@
 | Folder/Package | Stmt/Line Coverage | Branch Coverage |
 |---|---|---|
 | app | 0.0% | 0.0% |
-| combat | 31.31% | 14.15% |
-| effect | 62.12% | 38.60% |
-| engine | 30.65% | 16.90% |
-| entity | 32.12% | 8.25% |
-| gen | 51.16% | 40.62% |
-| item | 38.01% | 21.59% |
-| persist | 19.92% | 14.13% |
-| progression | 50.0% | 18.57% |
-| quest | 17.83% | 7.52% |
-| ui | 0.0% | 0.0% |
-| util | 80.52% | 63.89% |
-| world | 72.29% | 54.26% |
+| combat | 97.96% | 96.23% |
+| effect | 85.14% | 72.88% |
+| engine | 66.04% | 50.93% |
+| entity | 78.95% | 67.71% |
+| gen | 84.59% | 80.83% |
+| item | 83.48% | 65.82% |
+| persist | 22.08% | 22.92% |
+| progression | 65.63% | 40.00% |
+| quest | 36.36% | 21.26% |
+| ui | 4.02% | 0.0% |
+| util | 83.12% | 69.44% |
+| world | 90.39% | 75.25% |
 
 ## Final Mutation Results
 **Total Number of Mutants Covered:** 1236/5447
